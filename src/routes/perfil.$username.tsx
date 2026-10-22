@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { MapPin, Eye, Telescope, Camera, Compass, Aperture } from "lucide-react";
-import { getUser, posts } from "@/lib/astro-data";
+import { getUser } from "@/lib/astro-data";
 import { Avatar } from "@/components/Avatar";
 import { useAccount } from "@/lib/account-context";
 
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/perfil/$username")({
 
 function Profile() {
   const { user } = Route.useLoaderData();
+  const { allPosts: posts } = useAccount();
   const userPosts = posts.filter((p) => p.username === user.username);
   const { current, following, isObserving, toggleObserve, followerCount } = useAccount();
   const isMe = current.username === user.username;

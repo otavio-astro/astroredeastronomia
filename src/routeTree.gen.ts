@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as NovoPostRouteImport } from './routes/novo-post'
 import { Route as PerfilUsernameRouteImport } from './routes/perfil.$username'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NovoPostRoute = NovoPostRouteImport.update({
+  id: '/novo-post',
+  path: '/novo-post',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerfilUsernameRoute = PerfilUsernameRouteImport.update({
   id: '/perfil/$username',
   path: '/perfil/$username',
@@ -32,30 +38,34 @@ const PerfilUsernameRoute = PerfilUsernameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/novo-post': typeof NovoPostRoute
   '/perfil/$username': typeof PerfilUsernameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/novo-post': typeof NovoPostRoute
   '/perfil/$username': typeof PerfilUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/novo-post': typeof NovoPostRoute
   '/perfil/$username': typeof PerfilUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configuracoes' | '/perfil/$username'
+  fullPaths: '/' | '/configuracoes' | '/novo-post' | '/perfil/$username'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configuracoes' | '/perfil/$username'
-  id: '__root__' | '/' | '/configuracoes' | '/perfil/$username'
+  to: '/' | '/configuracoes' | '/novo-post' | '/perfil/$username'
+  id: '__root__' | '/' | '/configuracoes' | '/novo-post' | '/perfil/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
+  NovoPostRoute: typeof NovoPostRoute
   PerfilUsernameRoute: typeof PerfilUsernameRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfiguracoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/novo-post': {
+      id: '/novo-post'
+      path: '/novo-post'
+      fullPath: '/novo-post'
+      preLoaderRoute: typeof NovoPostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perfil/$username': {
       id: '/perfil/$username'
       path: '/perfil/$username'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
+  NovoPostRoute: NovoPostRoute,
   PerfilUsernameRoute: PerfilUsernameRoute,
 }
 export const routeTree = rootRouteImport
