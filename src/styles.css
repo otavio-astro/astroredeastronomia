@@ -119,6 +119,8 @@
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.83 0.15 80);
   --nebula: oklch(0.6 0.2 340);
+  --brand: oklch(0.72 0.16 250);
+  --brand-deep: oklch(0.45 0.19 265);
 }
 
 @theme inline {
@@ -162,7 +164,7 @@
 }
 
 @utility text-gradient {
-  background: linear-gradient(90deg, var(--primary), var(--nebula));
+  background: linear-gradient(90deg, var(--brand), var(--brand-deep));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
