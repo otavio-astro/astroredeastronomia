@@ -22,20 +22,32 @@ export const Route = createFileRoute("/perfil/$username")({
 function Profile() {
   const { user } = Route.useLoaderData();
   const userPosts = posts.filter((p) => p.username === user.username);
+  const { current, following, isObserving, toggleObserve, followerCount } = useAccount();
+  const isMe = current.username === user.username;
+  const observing = isObserving(user.username);
 
   return (
     <main className="px-4 pt-6">
-      <section className="flex flex-col items-center text-center">
-        <Avatar name={user.name} size="lg" />
+      <section>
+        <div className="flex items-center gap-5">
+          <Avatar name={user.name} size="lg" />
+          <div className="flex flex-1 justify-around text-center">
+            <Stat n={userPosts.length} l="Capturas" />
+            <Stat n={followerCount(user.username)} l="Observadores" />
+            <Stat n={following(user.username).length} l="Observando" />
+          </div>
+        </div>
         <h1 className="mt-4 font-display text-2xl font-bold">{user.name}</h1>
         <p className="text-sm text-muted-foreground">@{user.username}</p>
-        <p className="mt-3 max-w-sm text-sm">{user.bio}</p>
+        <p className="mt-3 text-sm">{user.bio}</p>
         <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{user.location}</p>
-        <div className="mt-5 flex gap-8">
-          <Stat n={userPosts.length} l="Capturas" />
-          <Stat n={user.gear.length} l="Equipamentos" />
-          <Stat n={userPosts.reduce((s, p) => s + p.likes, 0)} l="Estrelas" />
-        </div>
+        {!isMe && (
+          <button onClick={() => toggleObserve(user.username)}
+            className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition ${observing ? "border border-primary/60 text-primary" : "bg-primary text-primary-foreground"}`}>
+            <Eye className="h-4 w-4" />
+            {observing ? "Observando ✓" : "Observar Astrônomo"}
+          </button>
+        )}
       </section>
 
       <section className="mt-8">

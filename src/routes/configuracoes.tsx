@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Repeat } from "lucide-react";
 import { useAccount } from "@/lib/account-context";
 import { Avatar } from "@/components/Avatar";
 
@@ -16,10 +16,13 @@ export const Route = createFileRoute("/configuracoes")({
 });
 
 function Settings() {
-  const { current, accounts, switchTo } = useAccount();
+  const { current, accounts, switchTo, setSwitcherOpen } = useAccount();
   return (
     <main className="px-4 pt-6">
       <h1 className="font-display text-2xl font-bold">Configurações</h1>
+      <button onClick={() => setSwitcherOpen(true)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground">
+        <Repeat className="h-4 w-4" /> Trocar de Conta
+      </button>
       <h2 className="mt-6 mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Contas conectadas</h2>
       <div className="glass-card divide-y divide-border overflow-hidden rounded-2xl">
         {accounts.map((a) => (
