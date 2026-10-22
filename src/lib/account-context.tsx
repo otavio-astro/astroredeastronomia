@@ -5,8 +5,8 @@ type Ctx = { current: User; accounts: User[]; switchTo: (u: string) => void };
 const AccountContext = createContext<Ctx | null>(null);
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const [username, setUsername] = useState(users[0].username);
-  const current = users.find((u) => u.username === username) ?? users[0];
+  const [username, setUsername] = useState(users[0]!.username);
+  const current = users.find((u) => u.username === username) ?? users[0]!;
   return (
     <AccountContext.Provider value={{ current, accounts: users, switchTo: setUsername }}>
       {children}
