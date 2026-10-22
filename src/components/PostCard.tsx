@@ -6,10 +6,10 @@ import { useAccount } from "@/lib/account-context";
 import { Avatar } from "./Avatar";
 
 export function PostCard({ post }: { post: Post }) {
-  const { current } = useAccount();
+  const { isLiked, toggleLike, likeCount, commentsFor, addComment } = useAccount();
   const author = getUser(post.username)!;
-  const [liked, setLiked] = useState(false);
-  const [comments, setComments] = useState(post.comments);
+  const liked = isLiked(post.id);
+  const comments = commentsFor(post);
   const [showComments, setShowComments] = useState(false);
   const [text, setText] = useState("");
   const [shared, setShared] = useState(false);
@@ -46,9 +46,9 @@ export function PostCard({ post }: { post: Post }) {
       <img src={post.image} alt={post.title} width={1024} height={1024} loading="lazy" className="aspect-square w-full object-cover" />
 
       <div className="flex items-center gap-5 px-4 pt-3">
-        <button onClick={() => setLiked(!liked)} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">
+        <button onClick={() => toggleLike(post.id)} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">
           <Star className={`h-6 w-6 transition-transform ${liked ? "star-on scale-110" : "text-foreground"}`} />
-          <span className="font-medium">{(post.likes + (liked ? 1 : 0)).toLocaleString("pt-BR")}</span>
+          <span className="font-medium">{likeCount(post).toLocaleString("pt-BR")}</span>
         </button>
         <button onClick={() => setShowComments(!showComments)} aria-label="Comentar" className="flex items-center gap-1.5 text-sm">
           <MessageCircle className="h-6 w-6" />
@@ -90,7 +90,7 @@ export function PostCard({ post }: { post: Post }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!text.trim()) return;
-              setComments([...comments, { username: current.username, text }]);
+              addComment(post.id, text.trim());
               setText("");
             }}
             className="flex gap-2 pt-1"

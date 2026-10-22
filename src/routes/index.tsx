@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { posts } from "@/lib/astro-data";
 import { PostCard } from "@/components/PostCard";
 import { useAccount } from "@/lib/account-context";
 
@@ -18,7 +17,7 @@ export const Route = createFileRoute("/")({
 
 function Feed() {
   const [tab, setTab] = useState<"explorar" | "orbita">("explorar");
-  const { following } = useAccount();
+  const { following, allPosts: posts } = useAccount();
   const list = tab === "explorar" ? posts : posts.filter((p) => following().includes(p.username));
 
   return (

@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, Home, User, Settings, X, Check, Sparkles, Repeat } from "lucide-react";
+import { Menu, Home, User, Settings, X, Check, Sparkles, Repeat, PlusSquare, LogOut } from "lucide-react";
 import { useAccount } from "@/lib/account-context";
 import { Avatar } from "./Avatar";
 import { AccountSwitcher } from "./AccountSwitcher";
+import { LoginScreen } from "./LoginScreen";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { current, accounts, switchTo, setSwitcherOpen } = useAccount();
+  const { current, accounts, switchTo, setSwitcherOpen, ready, loggedIn, logout } = useAccount();
   const [open, setOpen] = useState(false);
+  if (!ready) return <div className="starfield min-h-screen" />;
+  if (!loggedIn) return <LoginScreen />;
 
   return (
     <div className="starfield min-h-screen">
@@ -26,6 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-xl justify-around py-3">
           <Link to="/" activeOptions={{ exact: true }} className="nav-link"><Home className="h-6 w-6" /></Link>
           <Link to="/perfil/$username" params={{ username: current.username }} className="nav-link"><User className="h-6 w-6" /></Link>
+          <Link to="/novo-post" className="nav-link" aria-label="Nova postagem"><PlusSquare className="h-6 w-6" /></Link>
           <Link to="/configuracoes" className="nav-link"><Settings className="h-6 w-6" /></Link>
         </div>
       </nav>
@@ -53,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </div>
             <div className="mt-auto space-y-1 border-t border-border pt-4 text-sm">
+              <button onClick={() => { setOpen(false); logout(); }} className="flex w-full items-center gap-2 rounded-xl p-2 text-left hover:bg-secondary"><LogOut className="h-4 w-4" /> Sair</button>
               <button onClick={() => { setOpen(false); setSwitcherOpen(true); }} className="flex w-full items-center gap-3 rounded-xl p-2 hover:bg-secondary"><Repeat className="h-4 w-4" /> Trocar de Conta</button>
               <Link to="/configuracoes" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl p-2 hover:bg-secondary"><Settings className="h-4 w-4" /> Configurações</Link>
               <p className="flex items-center gap-3 p-2 text-muted-foreground"><Sparkles className="h-4 w-4" /> Céu limpo hoje à noite!</p>
