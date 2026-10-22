@@ -6,9 +6,9 @@ import { Avatar } from "@/components/Avatar";
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações — Astrogram" },
-      { name: "description", content: "Alterne entre suas contas conectadas no Astrogram." },
-      { property: "og:title", content: "Configurações — Astrogram" },
+      { title: "Configurações — Astro Rede" },
+      { name: "description", content: "Alterne entre suas contas conectadas no Astro Rede." },
+      { property: "og:title", content: "Configurações — Astro Rede" },
       { property: "og:description", content: "Gerencie e alterne entre contas." },
     ],
   }),
