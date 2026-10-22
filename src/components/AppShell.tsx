@@ -15,7 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/70 px-4 py-3 backdrop-blur-xl">
           <button onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="h-6 w-6" /></button>
           <Link to="/" className="font-display text-xl font-bold tracking-tight">
-            Astro<span className="text-gradient">gram</span>
+            Astro<span className="text-gradient">Rede</span>
           </Link>
           <Link to="/perfil/$username" params={{ username: current.username }}><Avatar name={current.name} size="sm" /></Link>
         </header>

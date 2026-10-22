@@ -13,8 +13,8 @@ export const Route = createFileRoute("/perfil/$username")({
     return { user };
   },
   head: ({ loaderData }) => {
-    const t = loaderData ? `${loaderData.user.name} — Astrogram` : "Perfil — Astrogram";
-    const d = loaderData?.user.bio ?? "Perfil de astrofotógrafo no Astrogram.";
+    const t = loaderData ? `${loaderData.user.name} — Astro Rede` : "Perfil — Astro Rede";
+    const d = loaderData?.user.bio ?? "Perfil de astrofotógrafo no Astro Rede.";
     return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }] };
   },
   component: Profile,

@@ -7,9 +7,9 @@ import { useAccount } from "@/lib/account-context";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Astrogram — Feed de astrofotografia" },
+      { title: "Astro Rede — Feed de astrofotografia" },
       { name: "description", content: "Veja fotos do espaço de astrônomos e astrofotógrafos, com ficha técnica de cada captura." },
-      { property: "og:title", content: "Astrogram — Feed de astrofotografia" },
+      { property: "og:title", content: "Astro Rede — Feed de astrofotografia" },
       { property: "og:description", content: "A rede social para astrônomos e astrofotógrafos." },
     ],
   }),
