@@ -4,7 +4,7 @@ import moon from "@/assets/moon.jpg";
 import milkyway from "@/assets/milkyway.jpg";
 
 export type Gear = { type: "Telescópio" | "Lente" | "Câmera" | "Montagem"; name: string; detail: string };
-export type User = { username: string; name: string; bio: string; location: string; gear: Gear[] };
+export type User = { username: string; name: string; bio: string; location: string; gear: Gear[]; kind?: string; baseFollowers?: number };
 export type Post = {
   id: string;
   username: string;
@@ -21,6 +21,8 @@ export const users: User[] = [
   {
     username: "otavio.ceu",
     name: "Otávio Gonçalves",
+    kind: "Conta de Astrofotografia",
+    baseFollowers: 340,
     bio: "Caçador de nebulosas sob céus Bortle 3. Processamento em PixInsight.",
     location: "Serra da Mantiqueira, BR",
     gear: [
@@ -55,6 +57,25 @@ export const users: User[] = [
     ],
   },
 ];
+
+users.push({
+  username: "otavio.pessoal",
+  name: "Otávio G.",
+  kind: "Conta Pessoal",
+  baseFollowers: 87,
+  bio: "Conta pessoal. Observação visual e passeios sob as estrelas.",
+  location: "São Paulo, BR",
+  gear: [{ type: "Lente", name: "Binóculo Celestron 10x50", detail: "Observação visual" }],
+});
+users[1]!.baseFollowers = 1210;
+users[2]!.baseFollowers = 5480;
+
+export const initialFollows: Record<string, string[]> = {
+  "otavio.ceu": ["deepfield.rafa"],
+  "otavio.pessoal": ["luna.lab"],
+  "luna.lab": ["otavio.ceu", "deepfield.rafa"],
+  "deepfield.rafa": ["luna.lab"],
+};
 
 export const posts: Post[] = [
   {
