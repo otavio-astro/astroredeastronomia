@@ -1,7 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { MapPin, Telescope, Camera, Compass, Aperture } from "lucide-react";
+import { MapPin, Eye, Telescope, Camera, Compass, Aperture } from "lucide-react";
 import { getUser, posts } from "@/lib/astro-data";
 import { Avatar } from "@/components/Avatar";
+import { useAccount } from "@/lib/account-context";
 
 const icons = { "Telescópio": Telescope, "Lente": Aperture, "Câmera": Camera, "Montagem": Compass };
 
