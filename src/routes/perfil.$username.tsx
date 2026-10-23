@@ -31,7 +31,7 @@ function Profile() {
     <main className="px-4 pt-6">
       <section>
         <div className="flex items-center gap-5">
-          <Avatar name={user.name} size="lg" />
+          <Avatar name={user.name} username={user.username} size="lg" />
           <div className="flex flex-1 justify-around text-center">
             <Stat n={userPosts.length} l="Capturas" />
             <Stat n={followerCount(user.username)} l="Observadores" />

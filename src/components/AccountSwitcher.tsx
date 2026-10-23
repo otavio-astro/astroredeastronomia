@@ -27,7 +27,7 @@ export function AccountSwitcher() {
           {mine.map((a) => (
             <button key={a.username} onClick={() => choose(a.username)}
               className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${a.username === current.username ? "bg-primary/15 ring-1 ring-primary/50" : "hover:bg-secondary"}`}>
-              <Avatar name={a.name} />
+              <Avatar name={a.name} username={a.username} />
               <div className="flex-1">
                 <p className="text-sm font-semibold">{a.kind}</p>
                 <p className="text-xs text-muted-foreground">@{a.username}</p>
