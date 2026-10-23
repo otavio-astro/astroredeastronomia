@@ -29,7 +29,7 @@ export function LoginScreen() {
           {accounts.map((a) => (
             <button type="button" key={a.username} onClick={() => setUser(a.username)}
               className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition ${user === a.username ? "bg-primary/15 ring-1 ring-primary/50" : "hover:bg-secondary"}`}>
-              <Avatar name={a.name} size="sm" />
+              <Avatar name={a.name} username={a.username} size="sm" />
               <div><p className="text-sm font-semibold">{a.name}</p><p className="text-xs text-muted-foreground">@{a.username}</p></div>
             </button>
           ))}

@@ -27,7 +27,7 @@ function Settings() {
       <div className="glass-card divide-y divide-border overflow-hidden rounded-2xl">
         {accounts.map((a) => (
           <button key={a.username} onClick={() => switchTo(a.username)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-secondary/60">
-            <Avatar name={a.name} />
+            <Avatar name={a.name} username={a.username} />
             <div className="flex-1">
               <p className="text-sm font-semibold">{a.name}</p>
               <p className="text-xs text-muted-foreground">@{a.username}</p>

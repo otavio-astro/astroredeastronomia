@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/" className="font-display text-xl font-bold tracking-tight">
             Astro<span className="text-gradient">Rede</span>
           </Link>
-          <Link to="/perfil/$username" params={{ username: current.username }}><Avatar name={current.name} size="sm" /></Link>
+          <Link to="/perfil/$username" params={{ username: current.username }}><Avatar name={current.name} username={current.username} size="sm" /></Link>
         </header>
         {children}
       </div>
@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {accounts.map((a) => (
                 <button key={a.username} onClick={() => { switchTo(a.username); setOpen(false); }}
                   className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${a.username === current.username ? "bg-primary/15 ring-1 ring-primary/50" : "hover:bg-secondary"}`}>
-                  <Avatar name={a.name} />
+                  <Avatar name={a.name} username={a.username} />
                   <div className="flex-1">
                     <p className="text-sm font-semibold">{a.name}</p>
                     <p className="text-xs text-muted-foreground">@{a.username}</p>

@@ -35,7 +35,7 @@ export function PostCard({ post }: { post: Post }) {
     <article className="glass-card overflow-hidden rounded-3xl">
       <header className="flex items-center gap-3 p-4">
         <Link to="/perfil/$username" params={{ username: author.username }} className="flex items-center gap-3">
-          <Avatar name={author.name} />
+          <Avatar name={author.name} username={author.username} />
           <div>
             <p className="font-display text-sm font-semibold">{author.name}</p>
             <p className="text-xs text-muted-foreground">@{author.username} · {post.date}</p>

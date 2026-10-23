@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { MapPin, Eye, Telescope, Camera, Compass, Aperture } from "lucide-react";
+import { MapPin, Eye, Telescope, Camera, Compass, Aperture, ImagePlus } from "lucide-react";
 import { getUser } from "@/lib/astro-data";
 import { Avatar } from "@/components/Avatar";
+import { AvatarPicker } from "@/components/AvatarPicker";
 import { useAccount } from "@/lib/account-context";
 
 const icons = { "Telescópio": Telescope, "Lente": Aperture, "Câmera": Camera, "Montagem": Compass };
@@ -26,12 +28,19 @@ function Profile() {
   const userPosts = posts.filter((p) => p.username === user.username);
   const isMe = current.username === user.username;
   const observing = isObserving(user.username);
+  const [picker, setPicker] = useState(false);
 
   return (
     <main className="px-4 pt-6">
       <section>
         <div className="flex items-center gap-5">
-          <Avatar name={user.name} size="lg" />
+          {isMe ? (
+            <button onClick={() => setPicker(true)} aria-label="Alterar foto de perfil" className="relative">
+              <Avatar name={user.name} username={user.username} size="lg" />
+              <span className="absolute bottom-0 right-0 rounded-full bg-primary p-1.5 text-primary-foreground"><ImagePlus className="h-4 w-4" /></span>
+            </button>
+          ) : <Avatar name={user.name} username={user.username} size="lg" />}
+          {picker && <AvatarPicker onClose={() => setPicker(false)} />}
           <div className="flex flex-1 justify-around text-center">
             <Stat n={userPosts.length} l="Capturas" />
             <Stat n={followerCount(user.username)} l="Observadores" />

@@ -22,6 +22,8 @@ type Ctx = {
   commentsFor: (post: Post) => Comment[];
   addComment: (postId: string, text: string) => void;
   resetData: () => void;
+  avatarOf: (u: string) => string | undefined;
+  setAvatar: (url: string | null) => void;
   switcherOpen: boolean;
   setSwitcherOpen: (o: boolean) => void;
 };
@@ -34,6 +36,7 @@ type DB = {
   likes: Record<string, string[]>; // username -> postIds
   comments: Record<string, Comment[]>; // postId -> extra comments
   userPosts: Post[];
+  avatars?: Record<string, string>;
 };
 const emptyDB = (): DB => ({ session: null, follows: initialFollows, likes: {}, comments: {}, userPosts: [] });
 
@@ -95,6 +98,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         switchTo: (u) => update((d) => ({ ...d, session: u })),
         following, isObserving, toggleObserve, followerCount,
         allPosts, addPost, isLiked, toggleLike, likeCount, commentsFor, addComment,
+        avatarOf: (u) => db.avatars?.[u],
+        setAvatar: (url) => update((d) => { const a = { ...(d.avatars ?? {}) }; if (url) a[username] = url; else delete a[username]; return { ...d, avatars: a }; }),
         resetData: () => setDb({ ...emptyDB(), session: db.session }),
         switcherOpen, setSwitcherOpen,
       }}
