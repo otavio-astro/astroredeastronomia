@@ -22,9 +22,8 @@ export const Route = createFileRoute("/perfil/$username")({
 
 function Profile() {
   const { user } = Route.useLoaderData();
-  const { allPosts: posts } = useAccount();
+  const { current, following, isObserving, toggleObserve, followerCount, allPosts: posts } = useAccount();
   const userPosts = posts.filter((p) => p.username === user.username);
-  const { current, following, isObserving, toggleObserve, followerCount } = useAccount();
   const isMe = current.username === user.username;
   const observing = isObserving(user.username);
 
