@@ -1,0 +1,73 @@
+// Shared client-safe types and helpers for Astro Rede.
+
+export type Profile = {
+  id: string;
+  username: string;
+  display_name: string;
+  bio: string;
+  location: string;
+  avatar_path: string | null;
+  kind: string | null;
+  base_followers: number;
+};
+
+export type GearItem = {
+  id: string;
+  user_id: string;
+  type: string;
+  name: string;
+  detail: string;
+  position: number;
+};
+
+export type Comment = {
+  id: string;
+  post_id: string;
+  username: string;
+  text: string;
+  created_at: string;
+};
+
+export type FeedPost = {
+  id: string;
+  user_id: string | null;
+  username: string;
+  author_name: string;
+  image_path: string;
+  title: string;
+  caption: string;
+  telescope: string;
+  camera: string;
+  mount: string;
+  exposure: string;
+  likes_base: number;
+  created_at: string;
+  like_count: number;
+  comment_count: number;
+  liked_by_me: boolean;
+  author_avatar_path: string | null;
+};
+
+// Images live in private storage buckets and are streamed by the app itself.
+export const mediaUrl = (bucket: "posts" | "avatars", path: string) =>
+  `/api/public/media/${bucket}/${path}`;
+
+export const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("");
+
+export function timeAgo(iso: string): string {
+  const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "agora";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `há ${m}min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h}h`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return "ontem";
+  if (d < 30) return `há ${d} dias`;
+  return new Date(iso).toLocaleDateString("pt-BR");
+}
