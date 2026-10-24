@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer } from "lucide-react";
-import { getUser, type Post } from "@/lib/astro-data";
-import { useAccount } from "@/lib/account-context";
+import { mediaUrl, timeAgo, type FeedPost } from "@/lib/astro";
+import { addComment, getComments, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
 
-export function PostCard({ post }: { post: Post }) {
-  const { isLiked, toggleLike, likeCount, commentsFor, addComment } = useAccount();
-  const author = getUser(post.username)!;
-  const liked = isLiked(post.id);
-  const comments = commentsFor(post);
+export function PostCard({ post }: { post: FeedPost }) {
+  const queryClient = useQueryClient();
+  const [liked, setLiked] = useState(post.liked_by_me);
+  const [likeCount, setLikeCount] = useState(post.like_count);
   const [showComments, setShowComments] = useState(false);
   const [text, setText] = useState("");
   const [shared, setShared] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const { data: comments } = useQuery({
+    queryKey: ["comments", post.id],
+    queryFn: () => getComments({ data: { postId: post.id } }),
+    enabled: showComments,
+  });
 
   const share = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -24,35 +31,58 @@ export function PostCard({ post }: { post: Post }) {
     } catch {}
   };
 
+  const onLike = () => {
+    const next = !liked;
+    setLiked(next);
+    setLikeCount((c) => c + (next ? 1 : -1));
+    void toggleLike({ data: { postId: post.id, like: next } }).catch(() => {
+      setLiked(!next);
+      setLikeCount((c) => c + (next ? -1 : 1));
+    });
+  };
+
+  const onComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      await addComment({ data: { postId: post.id, text: text.trim() } });
+      setText("");
+      await queryClient.invalidateQueries({ queryKey: ["comments", post.id] });
+    } finally {
+      setSending(false);
+    }
+  };
+
   const specs = [
-    { icon: Telescope, label: "Telescópio", value: post.specs.telescope },
-    { icon: Camera, label: "Câmera", value: post.specs.camera },
-    { icon: Compass, label: "Montagem", value: post.specs.mount },
-    { icon: Timer, label: "Exposição", value: post.specs.exposure },
+    { icon: Telescope, label: "Telescópio", value: post.telescope },
+    { icon: Camera, label: "Câmera", value: post.camera },
+    { icon: Compass, label: "Montagem", value: post.mount },
+    { icon: Timer, label: "Exposição", value: post.exposure },
   ];
 
   return (
     <article className="glass-card overflow-hidden rounded-3xl">
       <header className="flex items-center gap-3 p-4">
-        <Link to="/perfil/$username" params={{ username: author.username }} className="flex items-center gap-3">
-          <Avatar name={author.name} username={author.username} />
+        <Link to="/perfil/$username" params={{ username: post.username }} className="flex items-center gap-3">
+          <Avatar name={post.author_name} avatarPath={post.author_avatar_path} />
           <div>
-            <p className="font-display text-sm font-semibold">{author.name}</p>
-            <p className="text-xs text-muted-foreground">@{author.username} · {post.date}</p>
+            <p className="font-display text-sm font-semibold">{post.author_name}</p>
+            <p className="text-xs text-muted-foreground">@{post.username} · {timeAgo(post.created_at)}</p>
           </div>
         </Link>
       </header>
 
-      <img src={post.image} alt={post.title} width={1024} height={1024} loading="lazy" className="aspect-square w-full object-cover" />
+      <img src={mediaUrl("posts", post.image_path)} alt={post.title} width={1024} height={1024} loading="lazy" className="aspect-square w-full object-cover" />
 
       <div className="flex items-center gap-5 px-4 pt-3">
-        <button onClick={() => toggleLike(post.id)} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">
+        <button onClick={onLike} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">
           <Star className={`h-6 w-6 transition-transform ${liked ? "star-on scale-110" : "text-foreground"}`} />
-          <span className="font-medium">{likeCount(post).toLocaleString("pt-BR")}</span>
+          <span className="font-medium">{likeCount.toLocaleString("pt-BR")}</span>
         </button>
         <button onClick={() => setShowComments(!showComments)} aria-label="Comentar" className="flex items-center gap-1.5 text-sm">
           <MessageCircle className="h-6 w-6" />
-          <span className="font-medium">{comments.length}</span>
+          <span className="font-medium">{(comments?.length ?? post.comment_count).toLocaleString("pt-BR")}</span>
         </button>
         <button onClick={share} aria-label="Compartilhar" className="flex items-center gap-1.5 text-sm">
           <Send className="h-6 w-6" />
@@ -82,22 +112,19 @@ export function PostCard({ post }: { post: Post }) {
 
       {showComments && (
         <div className="space-y-2 px-4 pb-4">
-          {comments.length === 0 && <p className="text-xs text-muted-foreground">Seja o primeiro a comentar.</p>}
-          {comments.map((c, i) => (
-            <p key={i} className="text-sm"><span className="font-semibold">@{c.username}</span> {c.text}</p>
-          ))}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!text.trim()) return;
-              addComment(post.id, text.trim());
-              setText("");
-            }}
-            className="flex gap-2 pt-1"
-          >
+          {!comments ? (
+            <p className="text-xs text-muted-foreground">Carregando comentários…</p>
+          ) : comments.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Seja o primeiro a comentar.</p>
+          ) : (
+            comments.map((c) => (
+              <p key={c.id} className="text-sm"><span className="font-semibold">@{c.username}</span> {c.text}</p>
+            ))
+          )}
+          <form onSubmit={onComment} className="flex gap-2 pt-1">
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Adicione um comentário…"
               className="flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm outline-none focus:border-primary" />
-            <button className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Enviar</button>
+            <button disabled={sending} className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Enviar</button>
           </form>
         </div>
       )}
