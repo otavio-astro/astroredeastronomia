@@ -1,28 +1,69 @@
 import { useState } from "react";
-import { Camera, Image as ImageIcon, Link2, Trash2, X } from "lucide-react";
-import { useAccount } from "@/lib/account-context";
+import { Camera, Image as ImageIcon, Trash2, X, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth-context";
+import { updateProfile } from "@/lib/feed.functions";
 
-function toSquare(file: File): Promise<string> {
-  return new Promise((res) => {
+function toSquareJpeg(file: File): Promise<Blob> {
+  return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
       const side = Math.min(img.width, img.height), out = 320;
       const c = document.createElement("canvas");
       c.width = c.height = out;
       c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
-      res(c.toDataURL("image/jpeg", 0.85));
+      c.toBlob((b) => (b ? res(b) : rej(new Error("Falha ao processar imagem"))), "image/jpeg", 0.85);
     };
+    img.onerror = () => rej(new Error("Imagem inválida"));
     img.src = URL.createObjectURL(file);
   });
 }
 
 export function AvatarPicker({ onClose }: { onClose: () => void }) {
-  const { setAvatar } = useAccount();
-  const [url, setUrl] = useState("");
+  const { session, profile, refreshProfile } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async (path: string | null) => {
+    if (!profile) return;
+    setBusy(true);
+    setError("");
+    try {
+      await updateProfile({
+        data: {
+          display_name: profile.display_name,
+          bio: profile.bio,
+          location: profile.location,
+          kind: profile.kind,
+          avatar_path: path,
+        },
+      });
+      await refreshProfile();
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) { setAvatar(await toSquare(f)); onClose(); }
+    if (!f || !session) return;
+    setBusy(true);
+    setError("");
+    try {
+      const blob = await toSquareJpeg(f);
+      const path = `${session.user.id}/avatar.jpg`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+      if (upErr) throw upErr;
+      await save(path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível enviar a foto.");
+      setBusy(false);
+    }
   };
+
   const row = "flex w-full cursor-pointer items-center gap-3 rounded-2xl p-3 text-sm hover:bg-secondary";
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -32,17 +73,13 @@ export function AvatarPicker({ onClose }: { onClose: () => void }) {
           <p className="font-display font-semibold">Foto de perfil</p>
           <button onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></button>
         </div>
+        {busy && <p className="flex items-center gap-2 p-3 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Enviando…</p>}
+        {error && <p className="p-3 text-xs text-destructive">{error}</p>}
         <label className={row}><ImageIcon className="h-5 w-5 text-accent" /> Escolher da galeria
-          <input type="file" accept="image/*" className="hidden" onChange={pick} /></label>
+          <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={pick} /></label>
         <label className={row}><Camera className="h-5 w-5 text-accent" /> Tirar foto com a câmera
-          <input type="file" accept="image/*" capture="user" className="hidden" onChange={pick} /></label>
-        <form className="flex items-center gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (url.trim()) { setAvatar(url.trim()); onClose(); } }}>
-          <Link2 className="h-5 w-5 shrink-0 text-accent" />
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Colar link de uma imagem"
-            className="min-w-0 flex-1 rounded-full border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-primary" />
-          <button className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Usar</button>
-        </form>
-        <button onClick={() => { setAvatar(null); onClose(); }} className={`${row} text-destructive`}><Trash2 className="h-5 w-5" /> Remover foto</button>
+          <input type="file" accept="image/*" capture="user" className="hidden" disabled={busy} onChange={pick} /></label>
+        <button onClick={() => save(null)} disabled={busy} className={`${row} text-destructive`}><Trash2 className="h-5 w-5" /> Remover foto</button>
       </div>
     </div>
   );
