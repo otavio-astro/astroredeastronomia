@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { PostCard } from "@/components/PostCard";
-import { useAccount } from "@/lib/account-context";
+import { useAuth } from "@/lib/auth-context";
+import { getFeedAuthed, getFollowingIds } from "@/lib/feed.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,8 +19,20 @@ export const Route = createFileRoute("/")({
 
 function Feed() {
   const [tab, setTab] = useState<"explorar" | "orbita">("explorar");
-  const { following, allPosts: posts } = useAccount();
-  const list = tab === "explorar" ? posts : posts.filter((p) => following().includes(p.username));
+  const { session } = useAuth();
+
+  const { data: posts } = useQuery({
+    queryKey: ["feed"],
+    queryFn: () => getFeedAuthed(),
+    enabled: !!session,
+  });
+  const { data: followingIds } = useQuery({
+    queryKey: ["following"],
+    queryFn: () => getFollowingIds(),
+    enabled: !!session,
+  });
+
+  const list = tab === "explorar" ? (posts ?? []) : (posts ?? []).filter((p) => p.user_id && (followingIds ?? []).includes(p.user_id));
 
   return (
     <main className="px-3 pt-4">
@@ -31,7 +45,9 @@ function Feed() {
         ))}
       </div>
       <div className="space-y-6">
-        {list.length === 0 ? (
+        {!posts ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">Carregando o céu…</p>
+        ) : list.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted-foreground">
             Nenhum astrônomo em órbita ainda. Abra um perfil e toque em "Observar Astrônomo".
           </p>
