@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AccountProvider } from "../lib/account-context";
+import { AuthProvider } from "../lib/auth-context";
 import { AppShell } from "../components/AppShell";
 
 function NotFoundComponent() {
@@ -118,11 +118,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AccountProvider>
+      <AuthProvider>
         <AppShell>
           <Outlet />
         </AppShell>
-      </AccountProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
