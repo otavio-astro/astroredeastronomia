@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, Home, User, Settings, X, Sparkles, PlusSquare, LogOut } from "lucide-react";
+import { Menu, Home, User, Settings, X, Sparkles, PlusSquare, LogOut, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Avatar } from "./Avatar";
 import { AuthScreen } from "./AuthScreen";
@@ -31,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-xl justify-around py-3">
           <Link to="/" activeOptions={{ exact: true }} className="nav-link"><Home className="h-6 w-6" /></Link>
+          <Link to="/buscar" className="nav-link" aria-label="Buscar astrônomos"><Search className="h-6 w-6" /></Link>
           <Link to="/perfil/$username" params={{ username }} className="nav-link"><User className="h-6 w-6" /></Link>
           <Link to="/novo-post" className="nav-link" aria-label="Nova postagem"><PlusSquare className="h-6 w-6" /></Link>
           <Link to="/configuracoes" className="nav-link"><Settings className="h-6 w-6" /></Link>
