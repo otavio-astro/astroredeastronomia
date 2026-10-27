@@ -25,7 +25,7 @@ function Buscar() {
 
   const { data: results, isFetching } = useQuery({
     queryKey: ["profile-search", q],
-    queryFn: () => searchProfiles({ data: { q } }),
+    queryFn: () => searchProfiles({ data: { q: q ?? "" } }),
     enabled: (q ?? "").trim().length > 0,
   });
 
