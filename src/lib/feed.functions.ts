@@ -73,6 +73,22 @@ export const getComments = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
+export const searchProfiles = createServerFn({ method: "GET" })
+  .inputValidator((input: { q: string }) => z.object({ q: z.string().min(1).max(50) }).parse(input))
+  .handler(async ({ data }): Promise<Profile[]> => {
+    const term = data.q.trim();
+    if (!term) return [];
+    // Public search: only public profile columns are returned (no email, no ids beyond uuid).
+    const { data: rows, error } = await publicClient()
+      .from("profiles")
+      .select("id, username, display_name, bio, location, avatar_path, kind, base_followers")
+      .ilike("username", `%${term}%`)
+      .order("username", { ascending: true })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as Profile[];
+  });
+
 export const getProfileByUsername = createServerFn({ method: "GET" })
   .inputValidator((input: { username: string }) => z.object({ username: z.string().min(1).max(40) }).parse(input))
   .handler(async ({ data }) => {
