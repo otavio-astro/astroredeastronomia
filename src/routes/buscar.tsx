@@ -21,12 +21,12 @@ export const Route = createFileRoute("/buscar")({
 function Buscar() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [input, setInput] = useState(q);
+  const [input, setInput] = useState(q ?? "");
 
   const { data: results, isFetching } = useQuery({
     queryKey: ["profile-search", q],
     queryFn: () => searchProfiles({ data: { q } }),
-    enabled: q.trim().length > 0,
+    enabled: (q ?? "").trim().length > 0,
   });
 
   return (
@@ -56,7 +56,7 @@ function Buscar() {
         </div>
       </form>
 
-      {q.trim() === "" ? (
+      {(q ?? "").trim() === "" ? (
         <p className="py-16 text-center text-sm text-muted-foreground">Digite um nome de usuário para encontrar astrônomos.</p>
       ) : isFetching && !results ? (
         <p className="py-16 text-center text-sm text-muted-foreground">Procurando no céu…</p>
