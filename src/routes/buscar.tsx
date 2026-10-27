@@ -6,7 +6,8 @@ import { Avatar } from "@/components/Avatar";
 import { searchProfiles } from "@/lib/feed.functions";
 
 export const Route = createFileRoute("/buscar")({
-  validateSearch: (search: Record<string, unknown>) => ({ q: typeof search["q"] === "string" ? search["q"] : undefined }),
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search["q"] === "string" && search["q"].length > 0 ? { q: search["q"] } : {},
   head: () => ({
     meta: [
       { title: "Buscar astrônomos — Astro Rede" },
