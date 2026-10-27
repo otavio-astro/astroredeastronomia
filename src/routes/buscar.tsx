@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Search, SearchX } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { searchProfiles } from "@/lib/feed.functions";
 
@@ -50,7 +50,7 @@ function Buscar() {
           />
           {input && (
             <button type="button" onClick={() => { setInput(""); void navigate({ search: { q: "" } }); }} aria-label="Limpar busca">
-              <SearchX className="h-5 w-5 text-muted-foreground" />
+              <X className="h-5 w-5 text-muted-foreground" />
             </button>
           )}
         </div>
