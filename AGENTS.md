@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Community reads require authenticated server functions; public route components fetch only after sign-in, never through public loaders, to avoid exposing member data during SSR.
+- Media is fetched with bearer authorization into revocable browser object URLs; never expose storage signed URLs or use shared caches for member images.
+- Profile reads use explicit community columns; private location is returned only by the owner-scoped get_own_profile RPC.
+- Editable column grants and media ownership triggers protect direct database writes, not only application forms.

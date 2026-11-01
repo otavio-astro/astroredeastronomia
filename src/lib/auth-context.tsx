@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "./astro";
@@ -14,12 +15,13 @@ type AuthCtx = {
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const loadProfile = async (userId: string) => {
-    const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+    const { data } = await supabase.rpc("get_own_profile").maybeSingle();
     setProfile(data ?? null);
   };
 
@@ -33,6 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void queryClient.cancelQueries();
+      queryClient.clear();
+      setProfile(null);
       setSession(s);
       if (s) void loadProfile(s.user.id);
       else setProfile(null);
@@ -53,6 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (session) await loadProfile(session.user.id);
         },
         signOut: async () => {
+          await queryClient.cancelQueries();
+          queryClient.clear();
+          setProfile(null);
           await supabase.auth.signOut();
         },
       }}

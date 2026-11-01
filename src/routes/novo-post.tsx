@@ -9,6 +9,8 @@ import { createPost } from "@/lib/feed.functions";
 export const Route = createFileRoute("/novo-post")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Nova postagem — Astro Rede" },
       { name: "description", content: "Publique sua astrofotografia com a ficha técnica completa." },
       { property: "og:title", content: "Nova postagem — Astro Rede" },

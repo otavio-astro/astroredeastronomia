@@ -1,25 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Comment, FeedPost, GearItem, Profile } from "./astro";
 
-// Server publishable client for public reads (RLS: anon SELECT policies).
-function publicClient() {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
-      },
-    },
-  });
-}
+import { ownsMediaPath, PROFILE_COLUMNS, SEARCH_COLUMNS, searchResult, realFollowerCount } from "./privacy";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 
@@ -40,8 +25,7 @@ function toFeedPost(
   };
 }
 
-async function loadFeed(userId: string | null): Promise<FeedPost[]> {
-  const sb = publicClient();
+async function loadFeed(sb: import("@supabase/supabase-js").SupabaseClient<Database>, userId: string): Promise<FeedPost[]> {
   const { data: posts, error } = await sb.from("posts").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   const rows = posts ?? [];
@@ -55,16 +39,17 @@ async function loadFeed(userId: string | null): Promise<FeedPost[]> {
   return rows.map((p) => toFeedPost(p, likes ?? [], comments ?? [], avatarByUsername, userId));
 }
 
-export const getFeed = createServerFn({ method: "GET" }).handler(async () => loadFeed(null));
+
 
 export const getFeedAuthed = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => loadFeed(context.userId));
+  .handler(async ({ context }) => loadFeed(context.supabase, context.userId));
 
 export const getComments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { postId: string }) => z.object({ postId: z.string().uuid() }).parse(input))
-  .handler(async ({ data }): Promise<Comment[]> => {
-    const { data: rows, error } = await publicClient()
+  .handler(async ({ data, context }): Promise<Comment[]> => {
+    const { data: rows, error } = await context.supabase
       .from("post_comments")
       .select("id, post_id, username, text, created_at")
       .eq("post_id", data.postId)
@@ -74,26 +59,28 @@ export const getComments = createServerFn({ method: "GET" })
   });
 
 export const searchProfiles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { q: string }) => z.object({ q: z.string().min(1).max(50) }).parse(input))
-  .handler(async ({ data }): Promise<Profile[]> => {
+  .handler(async ({ data, context }) => {
     const term = data.q.trim();
     if (!term) return [];
     // Public search: only public profile columns are returned (no email, no ids beyond uuid).
-    const { data: rows, error } = await publicClient()
+    const { data: rows, error } = await context.supabase
       .from("profiles")
-      .select("id, username, display_name, bio, location, avatar_path, kind, base_followers")
+      .select(SEARCH_COLUMNS)
       .ilike("username", `%${term}%`)
       .order("username", { ascending: true })
       .limit(50);
     if (error) throw new Error(error.message);
-    return (rows ?? []) as Profile[];
+    return (rows ?? []).map(searchResult);
   });
 
 export const getProfileByUsername = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { username: string }) => z.object({ username: z.string().min(1).max(40) }).parse(input))
-  .handler(async ({ data }) => {
-    const sb = publicClient();
-    const { data: profile, error } = await sb.from("profiles").select("*").eq("username", data.username).maybeSingle();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: profile, error } = await sb.from("profiles").select(PROFILE_COLUMNS).eq("username", data.username).maybeSingle();
     if (error) throw new Error(error.message);
     if (!profile) return null;
     const [{ data: gear }, { count: followers }, { count: following }, { count: posts }] = await Promise.all([
@@ -103,9 +90,9 @@ export const getProfileByUsername = createServerFn({ method: "GET" })
       sb.from("posts").select("*", { count: "exact", head: true }).eq("user_id", profile.id),
     ]);
     return {
-      profile: profile as Profile,
+      profile: profile as Omit<Profile, "location">,
       gear: (gear ?? []) as GearItem[],
-      followers: (followers ?? 0) + profile.base_followers,
+      followers: realFollowerCount(followers),
       following: following ?? 0,
       postCount: posts ?? 0,
     };
@@ -202,6 +189,7 @@ export const createPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: z.infer<typeof postInput>) => postInput.parse(input))
   .handler(async ({ data, context }) => {
+    if (!ownsMediaPath(context.userId, data.imagePath)) throw new Error("Você só pode publicar fotos enviadas pela sua conta.");
     const { data: profile } = await context.supabase
       .from("profiles")
       .select("username, display_name")
@@ -240,6 +228,7 @@ export const updateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: z.infer<typeof profileInput>) => profileInput.parse(input))
   .handler(async ({ data, context }) => {
+    if (data.avatar_path && !ownsMediaPath(context.userId, data.avatar_path)) throw new Error("Você só pode usar uma foto enviada pela sua conta.");
     const { error } = await context.supabase
       .from("profiles")
       .update({

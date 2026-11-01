@@ -8,6 +8,13 @@
       "when": 1792800404027,
       "tag": "0000_astro_rede_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793533445050,
+      "tag": "0001_protect_community_data",
+      "breakpoints": true
     }
   ]
 }

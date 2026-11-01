@@ -257,7 +257,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_own_profile: {
+        Args: never
+        Returns: {
+          avatar_path: string
+          bio: string
+          display_name: string
+          id: string
+          kind: string
+          location: string
+          username: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

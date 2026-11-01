@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Eye, Telescope, Camera, Compass, Aperture, ImagePlus, Plus, Trash2, Pencil, X } from "lucide-react";
-import { mediaUrl, type GearItem } from "@/lib/astro";
+import { PrivateImage } from "@/components/PrivateImage";
 import { Avatar } from "@/components/Avatar";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { useAuth } from "@/lib/auth-context";
@@ -14,7 +14,7 @@ const gearTypes = ["Telescópio", "Lente", "Câmera", "Montagem"] as const;
 export const Route = createFileRoute("/perfil/$username")({
   head: ({ params }) => {
     const t = `@${params.username} — Astro Rede`;
-    return { meta: [{ title: t }, { name: "description", content: "Perfil de astrofotógrafo no Astro Rede." }, { property: "og:title", content: t }, { property: "og:description", content: "Perfil de astrofotógrafo no Astro Rede." }] };
+    return { meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { title: t }, { name: "description", content: "Perfil de astrofotógrafo no Astro Rede." }, { property: "og:title", content: t }, { property: "og:description", content: "Perfil de astrofotógrafo no Astro Rede." }] };
   },
   component: Profile,
 });
@@ -30,10 +30,14 @@ function Profile() {
   const { data, isLoading } = useQuery({
     queryKey: ["profile", username],
     queryFn: () => getProfileByUsername({ data: { username } }),
+    enabled: !!session,
   });
   const { data: extras } = useQuery({
     queryKey: ["profile-extras", data?.profile.id],
-    queryFn: () => getProfileExtras({ data: { profileId: data!.profile.id } }),
+    queryFn: () => {
+      if (!data) throw new Error("Perfil não encontrado.");
+      return getProfileExtras({ data: { profileId: data.profile.id } });
+    },
     enabled: !!data && !!session,
   });
   const { data: feed } = useQuery({ queryKey: ["feed"], queryFn: () => getFeedAuthed(), enabled: !!session });
@@ -75,7 +79,7 @@ function Profile() {
         <h1 className="mt-4 font-display text-2xl font-bold">{profile.display_name}</h1>
         <p className="text-sm text-muted-foreground">@{profile.username}{profile.kind ? ` · ${profile.kind}` : ""}</p>
         {profile.bio && <p className="mt-3 text-sm">{profile.bio}</p>}
-        {profile.location && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{profile.location}</p>}
+        {isMe && me?.location && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{me?.location}</p>}
         {isMe ? (
           <button onClick={() => setEditing(true)}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-primary/60 py-2.5 text-sm font-semibold text-primary transition">
@@ -140,7 +144,7 @@ function Profile() {
         <h2 className="mb-3 font-display text-lg font-semibold">Capturas</h2>
         {userPosts.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma captura ainda.</p> : (
           <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
-            {userPosts.map((p) => <img key={p.id} src={mediaUrl("posts", p.image_path)} alt={p.title} loading="lazy" width={1024} height={1024} className="aspect-square w-full object-cover" />)}
+            {userPosts.map((p) => <PrivateImage key={p.id} bucket="posts" path={p.image_path} alt={p.title} loading="lazy" width={1024} height={1024} className="aspect-square w-full object-cover" />)}
           </div>
         )}
       </section>

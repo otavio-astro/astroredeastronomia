@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // Streams images from the private storage buckets. The path is only served
 // when it is referenced by a public row (a post image or a profile avatar)
@@ -6,7 +8,18 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/media/$")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
+        const auth = request.headers.get("authorization");
+        if (!auth?.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
+        const url = process.env["SUPABASE_URL"];
+        const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+        if (!url || !key) return new Response("Unavailable", { status: 503 });
+        const viewer = createClient<Database>(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { headers: { apikey: key, Authorization: auth } },
+        });
+        const { data: identity, error: authError } = await viewer.auth.getUser(auth.slice(7));
+        if (authError || !identity.user) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
         const splat = params._splat ?? "";
         const [bucket, ...rest] = splat.split("/");
         const path = rest.join("/");
@@ -14,15 +27,23 @@ export const Route = createFileRoute("/api/public/media/$")({
           return new Response("Not found", { status: 404 });
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-        if (!path.startsWith("seed/")) {
-          const { data: found } =
+        // Only published references are readable, never arbitrary uploaded files.
+        const { data: found } =
             bucket === "posts"
-              ? await supabaseAdmin.from("posts").select("id").eq("image_path", path).limit(1)
-              : await supabaseAdmin.from("profiles").select("id").eq("avatar_path", path).limit(1);
-          if (!found || found.length === 0) return new Response("Not found", { status: 404 });
+              ? await viewer.from("posts").select("id, user_id").eq("image_path", path).limit(1)
+              : await viewer.from("profiles").select("id").eq("avatar_path", path).limit(1);
+        if (!found || found.length === 0) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+        const referenced = found[0];
+        if (!referenced) return new Response("Not found", { status: 404 });
+        const owner = bucket === "posts" && "user_id" in referenced ? referenced.user_id : referenced.id;
+        if (path.startsWith("seed/")) {
+          if (bucket !== "posts" || owner !== null) return new Response("Not found", { status: 404 });
+        } else if (!owner || !path.startsWith(`${owner}/`)) {
+          return new Response("Not found", { status: 404 });
         }
+
+        // Privileged storage access follows verified member + visible reference checks.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const { data, error } = await supabaseAdmin.storage.from(bucket).download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
@@ -31,7 +52,9 @@ export const Route = createFileRoute("/api/public/media/$")({
         return new Response(data, {
           headers: {
             "Content-Type": type,
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "private, no-store",
+            "Vary": "Authorization",
+            "X-Content-Type-Options": "nosniff",
           },
         });
       },

@@ -8,7 +8,6 @@ export type Profile = {
   location: string;
   avatar_path: string | null;
   kind: string | null;
-  base_followers: number;
 };
 
 export type GearItem = {

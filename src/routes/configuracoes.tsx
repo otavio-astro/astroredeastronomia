@@ -7,6 +7,8 @@ import { Avatar } from "@/components/Avatar";
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Configurações — Astro Rede" },
       { name: "description", content: "Gerencie sua conta no Astro Rede." },
       { property: "og:title", content: "Configurações — Astro Rede" },
