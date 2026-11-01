@@ -10,6 +10,8 @@ export const Route = createFileRoute("/buscar")({
     typeof search["q"] === "string" && search["q"].length > 0 ? { q: search["q"] } : {},
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Buscar astrônomos — Astro Rede" },
       { name: "description", content: "Encontre astrônomos e astrofotógrafos pelo nome de usuário no Astro Rede." },
       { property: "og:title", content: "Buscar astrônomos — Astro Rede" },
@@ -66,15 +68,14 @@ function Buscar() {
       ) : (
         <ul className="mt-4 space-y-2">
           {(results ?? []).map((p) => (
-            <li key={p.id}>
+            <li key={p.username}>
               <Link
                 to="/perfil/$username"
                 params={{ username: p.username }}
                 className="glass-card flex items-center gap-4 rounded-2xl p-3 transition hover:bg-secondary/40"
               >
-                <Avatar name={p.display_name} avatarPath={p.avatar_path} />
+                <Avatar name={p.username} avatarPath={p.avatar_path} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{p.display_name}</p>
                   <p className="truncate text-xs text-muted-foreground">@{p.username}</p>
                   {p.bio && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.bio}</p>}
                 </div>

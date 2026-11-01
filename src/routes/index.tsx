@@ -8,6 +8,8 @@ import { getFeedAuthed, getFollowingIds } from "@/lib/feed.functions";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Astro Rede — Feed de astrofotografia" },
       { name: "description", content: "Veja fotos do espaço de astrônomos e astrofotógrafos, com ficha técnica de cada captura." },
       { property: "og:title", content: "Astro Rede — Feed de astrofotografia" },
