@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { recommendPosts } from "@/lib/recommend";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PostCard } from "@/components/PostCard";
