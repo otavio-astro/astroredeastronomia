@@ -93,7 +93,7 @@ export function AuthScreen() {
           {mode === "signup" && (
             <>
               <input className={input} placeholder="Seu nome (ex: Otávio Gonçalves)" value={name} onChange={(e) => setName(e.target.value)} />
-              <input className={input} placeholder="Nome de usuário (ex: otavio.ceu)" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <input className={input} placeholder="Nome de usuário (ex: seu.nome)" value={username} onChange={(e) => setUsername(e.target.value)} />
             </>
           )}
           <input className={input} type="email" required placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} />

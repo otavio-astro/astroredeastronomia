@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { recommendPosts } from "@/lib/recommend";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PostCard } from "@/components/PostCard";
@@ -34,7 +35,7 @@ function Feed() {
     enabled: !!session,
   });
 
-  const list = tab === "explorar" ? (posts ?? []) : (posts ?? []).filter((p) => p.user_id && (followingIds ?? []).includes(p.user_id));
+  const list = tab === "explorar" ? recommendPosts(posts ?? []) : (posts ?? []).filter((p) => p.user_id && (followingIds ?? []).includes(p.user_id));
 
   return (
     <main className="px-3 pt-4">
