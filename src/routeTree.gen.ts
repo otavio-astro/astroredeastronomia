@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as NovoPostRouteImport } from './routes/novo-post'
+import { Route as MensagensIndexRouteImport } from './routes/mensagens.index'
+import { Route as MensagensUsernameRouteImport } from './routes/mensagens.$username'
 import { Route as PerfilUsernameRouteImport } from './routes/perfil.$username'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
 
@@ -36,6 +38,16 @@ const NovoPostRoute = NovoPostRouteImport.update({
   path: '/novo-post',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MensagensIndexRoute = MensagensIndexRouteImport.update({
+  id: '/mensagens/',
+  path: '/mensagens/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MensagensUsernameRoute = MensagensUsernameRouteImport.update({
+  id: '/mensagens/$username',
+  path: '/mensagens/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerfilUsernameRoute = PerfilUsernameRouteImport.update({
   id: '/perfil/$username',
   path: '/perfil/$username',
@@ -52,7 +64,9 @@ export interface FileRoutesByFullPath {
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/novo-post': typeof NovoPostRoute
+  '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/mensagens/': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesByTo {
@@ -60,7 +74,9 @@ export interface FileRoutesByTo {
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/novo-post': typeof NovoPostRoute
+  '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/mensagens': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesById {
@@ -69,7 +85,9 @@ export interface FileRoutesById {
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/novo-post': typeof NovoPostRoute
+  '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/mensagens/': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRouteTypes {
@@ -79,7 +97,9 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/configuracoes'
     | '/novo-post'
+    | '/mensagens/$username'
     | '/perfil/$username'
+    | '/mensagens/'
     | '/api/public/media/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -87,7 +107,9 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/configuracoes'
     | '/novo-post'
+    | '/mensagens/$username'
     | '/perfil/$username'
+    | '/mensagens'
     | '/api/public/media/$'
   id:
     | '__root__'
@@ -95,7 +117,9 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/configuracoes'
     | '/novo-post'
+    | '/mensagens/$username'
     | '/perfil/$username'
+    | '/mensagens/'
     | '/api/public/media/$'
   fileRoutesById: FileRoutesById
 }
@@ -104,7 +128,9 @@ export interface RootRouteChildren {
   BuscarRoute: typeof BuscarRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   NovoPostRoute: typeof NovoPostRoute
+  MensagensUsernameRoute: typeof MensagensUsernameRoute
   PerfilUsernameRoute: typeof PerfilUsernameRoute
+  MensagensIndexRoute: typeof MensagensIndexRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
 }
 
@@ -138,6 +164,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NovoPostRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mensagens/': {
+      id: '/mensagens/'
+      path: '/mensagens'
+      fullPath: '/mensagens/'
+      preLoaderRoute: typeof MensagensIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mensagens/$username': {
+      id: '/mensagens/$username'
+      path: '/mensagens/$username'
+      fullPath: '/mensagens/$username'
+      preLoaderRoute: typeof MensagensUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perfil/$username': {
       id: '/perfil/$username'
       path: '/perfil/$username'
@@ -160,7 +200,9 @@ const rootRouteChildren: RootRouteChildren = {
   BuscarRoute: BuscarRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   NovoPostRoute: NovoPostRoute,
+  MensagensUsernameRoute: MensagensUsernameRoute,
   PerfilUsernameRoute: PerfilUsernameRoute,
+  MensagensIndexRoute: MensagensIndexRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
 }
 export const routeTree = rootRouteImport
