@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Eye, Telescope, Camera, Compass, Aperture, ImagePlus, Plus, Trash2, Pencil, X } from "lucide-react";
+import { MapPin, Eye, Telescope, Camera, Compass, Aperture, ImagePlus, Plus, Trash2, Pencil, X, MessageCircle } from "lucide-react";
 import { PrivateImage } from "@/components/PrivateImage";
 import { Avatar } from "@/components/Avatar";
 import { AvatarPicker } from "@/components/AvatarPicker";
@@ -86,11 +86,19 @@ function Profile() {
             <Pencil className="h-4 w-4" /> Editar perfil
           </button>
         ) : (
-          <button onClick={onObserve}
-            className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition ${observing ? "border border-primary/60 text-primary" : "bg-primary text-primary-foreground"}`}>
-            <Eye className="h-4 w-4" />
-            {observing ? "Observando ✓" : "Observar Astrônomo"}
-          </button>
+          <div className="mt-4 flex gap-2">
+            <button onClick={onObserve}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition ${observing ? "border border-primary/60 text-primary" : "bg-primary text-primary-foreground"}`}>
+              <Eye className="h-4 w-4" />
+              {observing ? "Observando ✓" : "Observar Astrônomo"}
+            </button>
+            {observing && (
+              <Link to="/mensagens/$username" params={{ username: profile.username }}
+                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-primary/60 py-2.5 text-sm font-semibold text-primary">
+                <MessageCircle className="h-4 w-4" /> Mensagem
+              </Link>
+            )}
+          </div>
         )}
       </section>
 
