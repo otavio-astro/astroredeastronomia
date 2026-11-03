@@ -62,7 +62,7 @@ export const searchProfiles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { q: string }) => z.object({ q: z.string().min(1).max(50) }).parse(input))
   .handler(async ({ data, context }) => {
-    const term = data.q.trim();
+    const term = data.q.trim().replace(/^@+/, "").replace(/[%_\\,()]/g, "");
     if (!term) return [];
     // Public search: only public profile columns are returned (no email, no ids beyond uuid).
     const { data: rows, error } = await context.supabase
