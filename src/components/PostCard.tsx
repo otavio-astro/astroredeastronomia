@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer } from "lucide-react";
-import { PrivateImage } from "./PrivateImage";
+import { PostMedia } from "./PostMedia";
 import { timeAgo, type FeedPost } from "@/lib/astro";
 import { addComment, getComments, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
@@ -74,7 +74,7 @@ export function PostCard({ post }: { post: FeedPost }) {
         </Link>
       </header>
 
-      <PrivateImage bucket="posts" path={post.image_path} alt={post.title} width={1024} height={1024} loading="lazy" className="aspect-square w-full object-cover" />
+      <PostMedia post={post} />
 
       <div className="flex items-center gap-5 px-4 pt-3">
         <button onClick={onLike} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">

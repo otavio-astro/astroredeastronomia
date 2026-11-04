@@ -33,6 +33,7 @@ export type FeedPost = {
   username: string;
   author_name: string;
   image_path: string;
+  media_paths: string[];
   title: string;
   caption: string;
   telescope: string;
@@ -70,3 +71,7 @@ export function timeAgo(iso: string): string {
   if (d < 30) return `há ${d} dias`;
   return new Date(iso).toLocaleDateString("pt-BR");
 }
+
+export const isVideoPath = (path: string) => /\.(mp4|webm|mov)$/i.test(path);
+export const postMedia = (post: { image_path: string; media_paths?: string[] | null }) =>
+  post.media_paths && post.media_paths.length > 0 ? post.media_paths : [post.image_path];

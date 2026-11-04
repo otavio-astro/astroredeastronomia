@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { createPost } from "@/lib/feed.functions";
@@ -36,12 +36,27 @@ function resizeToJpeg(file: File): Promise<Blob> {
   });
 }
 
+const MAX_ITEMS = 5;
+const MAX_VIDEO_SECONDS = 10;
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+
+function videoDuration(file: File): Promise<number> {
+  return new Promise((res, rej) => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => res(v.duration);
+    v.onerror = () => rej(new Error("Vídeo inválido"));
+    v.src = URL.createObjectURL(file);
+  });
+}
+
+type Item = { file: File; preview: string; video: boolean };
+
 function NewPost() {
   const { session } = useAuth();
   const nav = useNavigate();
   const queryClient = useQueryClient();
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
   const [f, setF] = useState({ title: "", caption: "", telescope: "", camera: "", mount: "", exposure: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,17 +64,26 @@ function NewPost() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !f.title.trim() || !session) return setError("Adicione uma foto e um título.");
+    if (items.length === 0 || !f.title.trim() || !session) return setError("Adicione pelo menos uma foto ou vídeo e um título.");
     setBusy(true);
     setError("");
     try {
-      const blob = await resizeToJpeg(file);
-      const path = `${session.user.id}/${crypto.randomUUID()}.jpg`;
-      const { error: upErr } = await supabase.storage.from("posts").upload(path, blob, { contentType: "image/jpeg" });
-      if (upErr) throw upErr;
+      const paths: string[] = [];
+      for (const it of items) {
+        let blob: Blob = it.file, ext = "jpg", type = "image/jpeg";
+        if (it.video) {
+          type = it.file.type || "video/mp4";
+          ext = type.includes("webm") ? "webm" : type.includes("quicktime") ? "mov" : "mp4";
+        } else blob = await resizeToJpeg(it.file);
+        const path = `${session.user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("posts").upload(path, blob, { contentType: type });
+        if (upErr) throw upErr;
+        paths.push(path);
+      }
       await createPost({
         data: {
-          imagePath: path,
+          imagePath: paths[0]!,
+          mediaPaths: paths,
           title: f.title.trim(),
           caption: f.caption,
           telescope: f.telescope || "—",
@@ -82,14 +106,44 @@ function NewPost() {
     <main className="px-3 pt-4">
       <form onSubmit={submit} className="glass-card space-y-4 rounded-3xl p-4">
         <h1 className="font-display text-lg font-bold">Nova postagem</h1>
-        <label className="flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-secondary/50">
-          {preview ? <img src={preview} alt="Prévia" className="h-full w-full object-cover" /> :
-            <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground"><ImagePlus className="h-8 w-8" />Escolher foto do céu</span>}
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => {
-            const fl = e.target.files?.[0];
-            if (fl) { setFile(fl); setPreview(URL.createObjectURL(fl)); }
-          }} />
-        </label>
+        {items.length > 0 && (
+          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto">
+            {items.map((it, i) => (
+              <div key={it.preview} className="relative aspect-square w-4/5 shrink-0 snap-center overflow-hidden rounded-2xl">
+                {it.video ? <video src={it.preview} muted loop autoPlay playsInline className="h-full w-full object-cover" /> :
+                  <img src={it.preview} alt={`Prévia ${i + 1}`} className="h-full w-full object-cover" />}
+                <button type="button" aria-label="Remover" onClick={() => setItems(items.filter((_, j) => j !== i))}
+                  className="absolute right-2 top-2 rounded-full bg-background/80 p-1"><X className="h-4 w-4" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        {items.length < MAX_ITEMS && (
+          <label className="flex cursor-pointer items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/50 py-8">
+            <span className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+              <ImagePlus className="h-8 w-8" />
+              {items.length === 0 ? "Escolher fotos ou vídeos do céu" : "Adicionar mais"}
+              <span className="text-xs">Até 5 itens · vídeos de até 10 segundos</span>
+            </span>
+            <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={async (e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              setError("");
+              const next = [...items];
+              for (const fl of files) {
+                if (next.length >= MAX_ITEMS) { setError("Máximo de 5 fotos ou vídeos por postagem."); break; }
+                const video = fl.type.startsWith("video/");
+                if (video) {
+                  const d = await videoDuration(fl).catch(() => Infinity);
+                  if (d > MAX_VIDEO_SECONDS + 0.5) { setError("O vídeo precisa ter no máximo 10 segundos."); continue; }
+                  if (fl.size > MAX_VIDEO_BYTES) { setError("O vídeo é grande demais (máximo 10 MB)."); continue; }
+                } else if (!fl.type.startsWith("image/")) continue;
+                next.push({ file: fl, preview: URL.createObjectURL(fl), video });
+              }
+              setItems(next);
+            }} />
+          </label>
+        )}
         <input className={input} placeholder="Título (ex: Nebulosa de Órion)" value={f.title} onChange={set("title")} />
         <textarea className={input} rows={2} placeholder="Legenda" value={f.caption} onChange={set("caption")} />
         <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>

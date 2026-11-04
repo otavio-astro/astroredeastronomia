@@ -177,6 +177,7 @@ export const toggleFollow = createServerFn({ method: "POST" })
 
 const postInput = z.object({
   imagePath: z.string().min(1).max(300),
+  mediaPaths: z.array(z.string().max(300)).min(1).max(5),
   title: z.string().min(1).max(120),
   caption: z.string().max(1000).default(""),
   telescope: z.string().max(120).default("—"),
@@ -189,7 +190,7 @@ export const createPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: z.infer<typeof postInput>) => postInput.parse(input))
   .handler(async ({ data, context }) => {
-    if (!ownsMediaPath(context.userId, data.imagePath)) throw new Error("Você só pode publicar fotos enviadas pela sua conta.");
+    if (!data.mediaPaths.every((p) => ownsMediaPath(context.userId, p)) || !ownsMediaPath(context.userId, data.imagePath)) throw new Error("Você só pode publicar fotos enviadas pela sua conta.");
     const { data: profile } = await context.supabase
       .from("profiles")
       .select("username, display_name")
@@ -203,6 +204,7 @@ export const createPost = createServerFn({ method: "POST" })
         username: profile.username,
         author_name: profile.display_name,
         image_path: data.imagePath,
+        media_paths: data.mediaPaths,
         title: data.title,
         caption: data.caption,
         telescope: data.telescope || "—",

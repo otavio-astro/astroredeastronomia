@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
-import { mediaUrl } from "@/lib/astro";
+import { isVideoPath, mediaUrl } from "@/lib/astro";
 
 export function PrivateImage({ bucket, path, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string }) {
   const { session } = useAuth();
@@ -32,5 +32,8 @@ export function PrivateImage({ bucket, path, ...props }: Omit<React.ImgHTMLAttri
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [bucket, path, session?.user.id]);
+  if (isVideoPath(path)) {
+    return <video src={src} className={props.className} muted loop playsInline autoPlay controls={false} aria-label={props.alt} />;
+  }
   return <img {...props} src={src} />;
 }

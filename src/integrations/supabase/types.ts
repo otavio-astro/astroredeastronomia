@@ -209,6 +209,7 @@ export type Database = {
           id: string
           image_path: string
           likes_base: number
+          media_paths: string[]
           mount: string
           telescope: string
           title: string
@@ -224,6 +225,7 @@ export type Database = {
           id?: string
           image_path: string
           likes_base?: number
+          media_paths?: string[]
           mount?: string
           telescope?: string
           title: string
@@ -239,6 +241,7 @@ export type Database = {
           id?: string
           image_path?: string
           likes_base?: number
+          media_paths?: string[]
           mount?: string
           telescope?: string
           title?: string

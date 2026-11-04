@@ -30,7 +30,11 @@ export const Route = createFileRoute("/api/public/media/$")({
         // Only published references are readable, never arbitrary uploaded files.
         const { data: found } =
             bucket === "posts"
-              ? await viewer.from("posts").select("id, user_id").eq("image_path", path).limit(1)
+              ? await (async () => {
+                  const first = await viewer.from("posts").select("id, user_id").eq("image_path", path).limit(1);
+                  if (first.data && first.data.length > 0) return first;
+                  return viewer.from("posts").select("id, user_id").contains("media_paths", [path]).limit(1);
+                })()
               : await viewer.from("profiles").select("id").eq("avatar_path", path).limit(1);
         if (!found || found.length === 0) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
         const referenced = found[0];
@@ -48,7 +52,8 @@ export const Route = createFileRoute("/api/public/media/$")({
         const { data, error } = await supabaseAdmin.storage.from(bucket).download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
 
-        const type = path.endsWith(".png") ? "image/png" : path.endsWith(".webp") ? "image/webp" : "image/jpeg";
+        const lower = path.toLowerCase();
+        const type = lower.endsWith(".mp4") ? "video/mp4" : lower.endsWith(".webm") ? "video/webm" : lower.endsWith(".mov") ? "video/quicktime" : path.endsWith(".png") ? "image/png" : path.endsWith(".webp") ? "image/webp" : "image/jpeg";
         return new Response(data, {
           headers: {
             "Content-Type": type,
