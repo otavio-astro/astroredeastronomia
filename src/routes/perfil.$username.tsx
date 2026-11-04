@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Eye, Telescope, Camera, Compass, Aperture, ImagePlus, Plus, Trash2, Pencil, X, MessageCircle } from "lucide-react";
+import { MapPin, Eye, Telescope, Camera, Compass, Aperture, Filter, Cog, ImagePlus, Plus, Trash2, Pencil, X, MessageCircle } from "lucide-react";
 import { PrivateImage } from "@/components/PrivateImage";
 import { Avatar } from "@/components/Avatar";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { useAuth } from "@/lib/auth-context";
 import { addGear, deleteGear, getFeedAuthed, getProfileByUsername, getProfileExtras, toggleFollow, updateProfile } from "@/lib/feed.functions";
 
-const icons: Record<string, typeof Telescope> = { "Telescópio": Telescope, "Lente": Aperture, "Câmera": Camera, "Montagem": Compass };
-const gearTypes = ["Telescópio", "Lente", "Câmera", "Montagem"] as const;
+const icons: Record<string, typeof Telescope> = { "Telescópio": Telescope, "Lente": Aperture, "Câmera": Camera, "Montagem": Compass, "Filtro": Filter, "Motorização": Cog };
+const gearTypes = ["Telescópio", "Lente", "Câmera", "Montagem", "Filtro", "Motorização"] as const;
 
 export const Route = createFileRoute("/perfil/$username")({
   head: ({ params }) => {

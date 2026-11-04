@@ -244,7 +244,7 @@ export const updateProfile = createServerFn({ method: "POST" })
   });
 
 const gearInput = z.object({
-  type: z.enum(["Telescópio", "Lente", "Câmera", "Montagem"]),
+  type: z.enum(["Telescópio", "Lente", "Câmera", "Montagem", "Filtro", "Motorização"]),
   name: z.string().min(1).max(120),
   detail: z.string().max(160).default(""),
 });
