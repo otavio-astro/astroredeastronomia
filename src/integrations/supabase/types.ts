@@ -14,6 +14,29 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_settings: {
+        Row: {
+          active_profile_id: string
+          owner_id: string
+        }
+        Insert: {
+          active_profile_id: string
+          owner_id: string
+        }
+        Update: {
+          active_profile_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_settings_active_profile_id_fkey"
+            columns: ["active_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -268,6 +291,7 @@ export type Database = {
           id: string
           kind: string | null
           location: string
+          owner_id: string | null
           username: string
         }
         Insert: {
@@ -279,6 +303,7 @@ export type Database = {
           id: string
           kind?: string | null
           location?: string
+          owner_id?: string | null
           username: string
         }
         Update: {
@@ -290,6 +315,7 @@ export type Database = {
           id?: string
           kind?: string | null
           location?: string
+          owner_id?: string | null
           username?: string
         }
         Relationships: []
@@ -299,6 +325,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_secondary_profile: {
+        Args: { new_display_name: string; new_username: string }
+        Returns: string
+      }
+      current_profile_id: { Args: never; Returns: string }
       get_own_profile: {
         Args: never
         Returns: {
@@ -311,6 +342,20 @@ export type Database = {
           username: string
         }[]
       }
+      list_own_profiles: {
+        Args: never
+        Returns: {
+          avatar_path: string
+          bio: string
+          display_name: string
+          id: string
+          kind: string
+          location: string
+          username: string
+        }[]
+      }
+      owns_profile: { Args: { profile_id: string }; Returns: boolean }
+      switch_profile: { Args: { profile_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

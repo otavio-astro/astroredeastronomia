@@ -36,6 +36,13 @@
       "when": 1793751035484,
       "tag": "0004_post_multi_media",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793837055592,
+      "tag": "0005_three_profiles_per_login",
+      "breakpoints": true
     }
   ]
 }
