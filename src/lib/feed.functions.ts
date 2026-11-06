@@ -282,3 +282,23 @@ export const deleteGear = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const editPost = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((i: { id: string; title: string; caption: string }) =>
+    z.object({ id: z.string().uuid(), title: z.string().trim().min(1).max(120), caption: z.string().max(1000) }).parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("posts").update({ title: data.title, caption: data.caption }).eq("id", data.id).eq("user_id", context.profileId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deletePost = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((i: { id: string }) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("posts").delete().eq("id", data.id).eq("user_id", context.profileId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

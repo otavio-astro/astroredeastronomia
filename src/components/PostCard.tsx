@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer } from "lucide-react";
+import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { PostMedia } from "./PostMedia";
 import { timeAgo, type FeedPost } from "@/lib/astro";
-import { addComment, getComments, toggleLike } from "@/lib/feed.functions";
+import { editPost, deletePost, addComment, getComments, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
 
 export function PostCard({ post }: { post: FeedPost }) {
@@ -15,6 +16,25 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [text, setText] = useState("");
   const [shared, setShared] = useState(false);
   const [sending, setSending] = useState(false);
+  const { profile } = useAuth();
+  const mine = !!profile && post.user_id === profile.id;
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(post.title);
+  const [caption, setCaption] = useState(post.caption);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["feed"] });
+  const onDelete = async () => {
+    setMenu(false);
+    if (!confirm("Apagar esta publicação?")) return;
+    await deletePost({ data: { id: post.id } });
+    await refresh();
+  };
+  const onSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await editPost({ data: { id: post.id, title, caption } });
+    setEditing(false);
+    await refresh();
+  };
 
   const { data: comments } = useQuery({
     queryKey: ["comments", post.id],
@@ -72,6 +92,17 @@ export function PostCard({ post }: { post: FeedPost }) {
             <p className="text-xs text-muted-foreground">@{post.username} · {timeAgo(post.created_at)}</p>
           </div>
         </Link>
+        {mine && (
+          <div className="relative ml-auto">
+            <button onClick={() => setMenu(!menu)} aria-label="Opções da publicação" className="rounded-full p-1 hover:bg-secondary"><MoreHorizontal className="h-5 w-5" /></button>
+            {menu && (
+              <div className="glass-card absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl text-sm">
+                <button onClick={() => { setMenu(false); setEditing(true); }} className="flex w-full items-center gap-2 p-3 hover:bg-secondary"><Pencil className="h-4 w-4" /> Editar</button>
+                <button onClick={onDelete} className="flex w-full items-center gap-2 p-3 text-destructive hover:bg-secondary"><Trash2 className="h-4 w-4" /> Apagar</button>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       <PostMedia post={post} />
@@ -91,10 +122,19 @@ export function PostCard({ post }: { post: FeedPost }) {
         </button>
       </div>
 
-      <div className="px-4 pt-3">
+      {editing ? (
+        <form onSubmit={onSave} className="space-y-2 px-4 pt-3">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} className="w-full rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
+          <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={1000} className="w-full rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
+          <div className="flex gap-2">
+            <button className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground">Salvar</button>
+            <button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-xl bg-secondary py-2 text-sm">Cancelar</button>
+          </div>
+        </form>
+      ) : <div className="px-4 pt-3">
         <h3 className="font-display text-base font-semibold">{post.title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{post.caption}</p>
-      </div>
+      </div>}
 
       <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
         <p className="mb-2 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
