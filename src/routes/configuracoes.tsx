@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, User } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Avatar } from "@/components/Avatar";
+import { MyAccounts } from "@/components/MyAccounts";
 
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
@@ -49,9 +50,7 @@ function Settings() {
           <LogOut className="h-5 w-5" /> Sair e entrar com outra conta
         </button>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Para usar outra conta (ex: uma Conta Pessoal e uma Conta de Astrofotografia), saia e entre com o outro e-mail.
-      </p>
+      <MyAccounts />
     </main>
   );
 }

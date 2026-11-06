@@ -53,7 +53,7 @@ function videoDuration(file: File): Promise<number> {
 type Item = { file: File; preview: string; video: boolean };
 
 function NewPost() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const nav = useNavigate();
   const queryClient = useQueryClient();
   const [items, setItems] = useState<Item[]>([]);
@@ -75,7 +75,7 @@ function NewPost() {
           type = it.file.type || "video/mp4";
           ext = type.includes("webm") ? "webm" : type.includes("quicktime") ? "mov" : "mp4";
         } else blob = await resizeToJpeg(it.file);
-        const path = `${session.user.id}/${crypto.randomUUID()}.${ext}`;
+        const path = `${profile!.id}/${crypto.randomUUID()}.${ext}`;
         const { error: upErr } = await supabase.storage.from("posts").upload(path, blob, { contentType: type });
         if (upErr) throw upErr;
         paths.push(path);

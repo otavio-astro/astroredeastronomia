@@ -3,4 +3,4 @@
 - [ ] Proteger contadores e propriedade de fotos.
 - [ ] Verificar acesso negado sem login e funcionamento com login.
 # Pendentes
-- [ ] Até 3 contas por e-mail, opcionais, com troca em Configurações e dados separados.
+- [x] Até 3 contas por e-mail, opcionais, com troca em Configurações e dados separados.

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireActiveProfile } from "@/lib/profile-middleware";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -42,11 +43,11 @@ async function loadFeed(sb: import("@supabase/supabase-js").SupabaseClient<Datab
 
 
 export const getFeedAuthed = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => loadFeed(context.supabase, context.userId));
+  .middleware([requireActiveProfile])
+  .handler(async ({ context }) => loadFeed(context.supabase, context.profileId));
 
 export const getComments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { postId: string }) => z.object({ postId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<Comment[]> => {
     const { data: rows, error } = await context.supabase
@@ -59,7 +60,7 @@ export const getComments = createServerFn({ method: "GET" })
   });
 
 export const searchProfiles = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { q: string }) => z.object({ q: z.string().min(1).max(50) }).parse(input))
   .handler(async ({ data, context }) => {
     const term = data.q.trim().replace(/^@+/, "").replace(/[%_\\,()]/g, "");
@@ -76,7 +77,7 @@ export const searchProfiles = createServerFn({ method: "GET" })
   });
 
 export const getProfileByUsername = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { username: string }) => z.object({ username: z.string().min(1).max(40) }).parse(input))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
@@ -99,52 +100,52 @@ export const getProfileByUsername = createServerFn({ method: "GET" })
   });
 
 export const getProfileExtras = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { profileId: string }) => z.object({ profileId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: row } = await context.supabase
       .from("follows")
       .select("follower_id")
-      .eq("follower_id", context.userId)
+      .eq("follower_id", context.profileId)
       .eq("following_id", data.profileId)
       .maybeSingle();
     return { isFollowing: !!row };
   });
 
 export const getFollowingIds = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.from("follows").select("following_id").eq("follower_id", context.userId);
+    const { data, error } = await context.supabase.from("follows").select("following_id").eq("follower_id", context.profileId);
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => r.following_id);
   });
 
 export const toggleLike = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { postId: string; like: boolean }) =>
     z.object({ postId: z.string().uuid(), like: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
     if (data.like) {
-      const { error } = await context.supabase.from("post_likes").insert({ post_id: data.postId, user_id: context.userId });
+      const { error } = await context.supabase.from("post_likes").insert({ post_id: data.postId, user_id: context.profileId });
       if (error && error.code !== "23505") throw new Error(error.message);
     } else {
-      const { error } = await context.supabase.from("post_likes").delete().eq("post_id", data.postId).eq("user_id", context.userId);
+      const { error } = await context.supabase.from("post_likes").delete().eq("post_id", data.postId).eq("user_id", context.profileId);
       if (error) throw new Error(error.message);
     }
     return { ok: true };
   });
 
 export const addComment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { postId: string; text: string }) =>
     z.object({ postId: z.string().uuid(), text: z.string().min(1).max(500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: profile } = await context.supabase.from("profiles").select("username").eq("id", context.userId).single();
+    const { data: profile } = await context.supabase.from("profiles").select("username").eq("id", context.profileId).single();
     const { error } = await context.supabase.from("post_comments").insert({
       post_id: data.postId,
-      user_id: context.userId,
+      user_id: context.profileId,
       username: profile?.username ?? "astronomo",
       text: data.text,
     });
@@ -153,22 +154,22 @@ export const addComment = createServerFn({ method: "POST" })
   });
 
 export const toggleFollow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { profileId: string; follow: boolean }) =>
     z.object({ profileId: z.string().uuid(), follow: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    if (data.profileId === context.userId) throw new Error("Você não pode observar a si mesmo.");
+    if (data.profileId === context.profileId) throw new Error("Você não pode observar a si mesmo.");
     if (data.follow) {
       const { error } = await context.supabase
         .from("follows")
-        .insert({ follower_id: context.userId, following_id: data.profileId });
+        .insert({ follower_id: context.profileId, following_id: data.profileId });
       if (error && error.code !== "23505") throw new Error(error.message);
     } else {
       const { error } = await context.supabase
         .from("follows")
         .delete()
-        .eq("follower_id", context.userId)
+        .eq("follower_id", context.profileId)
         .eq("following_id", data.profileId);
       if (error) throw new Error(error.message);
     }
@@ -187,20 +188,20 @@ const postInput = z.object({
 });
 
 export const createPost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: z.infer<typeof postInput>) => postInput.parse(input))
   .handler(async ({ data, context }) => {
-    if (!data.mediaPaths.every((p) => ownsMediaPath(context.userId, p)) || !ownsMediaPath(context.userId, data.imagePath)) throw new Error("Você só pode publicar fotos enviadas pela sua conta.");
+    if (!data.mediaPaths.every((p) => ownsMediaPath(context.profileId, p)) || !ownsMediaPath(context.profileId, data.imagePath)) throw new Error("Você só pode publicar fotos enviadas pela sua conta.");
     const { data: profile } = await context.supabase
       .from("profiles")
       .select("username, display_name")
-      .eq("id", context.userId)
+      .eq("id", context.profileId)
       .single();
     if (!profile) throw new Error("Perfil não encontrado.");
     const { data: row, error } = await context.supabase
       .from("posts")
       .insert({
-        user_id: context.userId,
+        user_id: context.profileId,
         username: profile.username,
         author_name: profile.display_name,
         image_path: data.imagePath,
@@ -227,10 +228,10 @@ const profileInput = z.object({
 });
 
 export const updateProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: z.infer<typeof profileInput>) => profileInput.parse(input))
   .handler(async ({ data, context }) => {
-    if (data.avatar_path && !ownsMediaPath(context.userId, data.avatar_path)) throw new Error("Você só pode usar uma foto enviada pela sua conta.");
+    if (data.avatar_path && !ownsMediaPath(context.profileId, data.avatar_path)) throw new Error("Você só pode usar uma foto enviada pela sua conta.");
     const { error } = await context.supabase
       .from("profiles")
       .update({
@@ -240,7 +241,7 @@ export const updateProfile = createServerFn({ method: "POST" })
         kind: data.kind,
         ...(data.avatar_path !== undefined ? { avatar_path: data.avatar_path } : {}),
       })
-      .eq("id", context.userId);
+      .eq("id", context.profileId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -252,18 +253,18 @@ const gearInput = z.object({
 });
 
 export const addGear = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: z.infer<typeof gearInput>) => gearInput.parse(input))
   .handler(async ({ data, context }) => {
     const { data: max } = await context.supabase
       .from("gear_items")
       .select("position")
-      .eq("user_id", context.userId)
+      .eq("user_id", context.profileId)
       .order("position", { ascending: false })
       .limit(1)
       .maybeSingle();
     const { error } = await context.supabase.from("gear_items").insert({
-      user_id: context.userId,
+      user_id: context.profileId,
       type: data.type,
       name: data.name,
       detail: data.detail,
@@ -274,10 +275,10 @@ export const addGear = createServerFn({ method: "POST" })
   });
 
 export const deleteGear = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveProfile])
   .inputValidator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("gear_items").delete().eq("id", data.id).eq("user_id", context.userId);
+    const { error } = await context.supabase.from("gear_items").delete().eq("id", data.id).eq("user_id", context.profileId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

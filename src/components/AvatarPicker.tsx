@@ -49,12 +49,12 @@ export function AvatarPicker({ onClose }: { onClose: () => void }) {
 
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (!f || !session) return;
+    if (!f || !session || !profile) return;
     setBusy(true);
     setError("");
     try {
       const blob = await toSquareJpeg(f);
-      const path = `${session.user.id}/avatar.jpg`;
+      const path = `${profile!.id}/avatar.jpg`;
       const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
       if (upErr) throw upErr;
       await save(path);
