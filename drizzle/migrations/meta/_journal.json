@@ -43,6 +43,20 @@
       "when": 1793837055592,
       "tag": "0005_three_profiles_per_login",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796083295077,
+      "tag": "0006_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796083311249,
+      "tag": "0007_notifications_fix_trigger",
+      "breakpoints": true
     }
   ]
 }

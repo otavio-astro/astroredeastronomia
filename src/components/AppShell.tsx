@@ -4,6 +4,7 @@ import { Menu, Home, User, Settings, X, Sparkles, PlusSquare, LogOut, Search, Me
 import { useAuth } from "@/lib/auth-context";
 import { Avatar } from "./Avatar";
 import { AuthScreen } from "./AuthScreen";
+import { NotificationBell } from "./NotificationBell";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { ready, session, profile, signOut } = useAuth();
@@ -21,9 +22,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/" className="font-display text-xl font-bold tracking-tight">
             Astro<span className="text-gradient">Rede</span>
           </Link>
+          <div className="flex items-center gap-4">
+          {profile && <NotificationBell key={profile.id} profileId={profile.id} />}
           <Link to="/perfil/$username" params={{ username }}>
             <Avatar name={profile?.display_name ?? "?"} avatarPath={profile?.avatar_path ?? null} size="sm" />
           </Link>
+          </div>
         </header>
         {children}
       </div>
