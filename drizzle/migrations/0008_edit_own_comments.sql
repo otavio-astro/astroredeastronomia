@@ -1,0 +1,2 @@
+GRANT UPDATE (text) ON public.post_comments TO authenticated;
+CREATE POLICY "Users edit own comments" ON public.post_comments FOR UPDATE TO authenticated USING (user_id = public.current_profile_id()) WITH CHECK (user_id = public.current_profile_id());

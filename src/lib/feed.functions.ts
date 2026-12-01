@@ -52,7 +52,7 @@ export const getComments = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<Comment[]> => {
     const { data: rows, error } = await context.supabase
       .from("post_comments")
-      .select("id, post_id, username, text, created_at")
+      .select("id, post_id, user_id, username, text, created_at")
       .eq("post_id", data.postId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
@@ -149,6 +149,26 @@ export const addComment = createServerFn({ method: "POST" })
       username: profile?.username ?? "astronomo",
       text: data.text,
     });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const editComment = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((input: { id: string; text: string }) =>
+    z.object({ id: z.string().uuid(), text: z.string().trim().min(1).max(500) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("post_comments").update({ text: data.text }).eq("id", data.id).eq("user_id", context.profileId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteComment = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("post_comments").delete().eq("id", data.id).eq("user_id", context.profileId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

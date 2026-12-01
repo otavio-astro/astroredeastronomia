@@ -22,6 +22,7 @@ export type GearItem = {
 export type Comment = {
   id: string;
   post_id: string;
+  user_id: string | null;
   username: string;
   text: string;
   created_at: string;

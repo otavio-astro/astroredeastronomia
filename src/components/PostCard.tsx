@@ -5,7 +5,7 @@ import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHoriz
 import { useAuth } from "@/lib/auth-context";
 import { PostMedia } from "./PostMedia";
 import { timeAgo, type FeedPost } from "@/lib/astro";
-import { editPost, deletePost, addComment, getComments, toggleLike } from "@/lib/feed.functions";
+import { editPost, deletePost, addComment, getComments, editComment, deleteComment, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
 
 export function PostCard({ post }: { post: FeedPost }) {
@@ -19,6 +19,21 @@ export function PostCard({ post }: { post: FeedPost }) {
   const { profile } = useAuth();
   const mine = !!profile && post.user_id === profile.id;
   const [menu, setMenu] = useState(false);
+  const [editC, setEditC] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const reloadComments = () => queryClient.invalidateQueries({ queryKey: ["comments", post.id] });
+  const saveComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editC || !editText.trim()) return;
+    await editComment({ data: { id: editC, text: editText.trim() } });
+    setEditC(null);
+    await reloadComments();
+  };
+  const removeComment = async (id: string) => {
+    if (!confirm("Apagar este comentário?")) return;
+    await deleteComment({ data: { id } });
+    await reloadComments();
+  };
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(post.title);
   const [caption, setCaption] = useState(post.caption);
@@ -159,7 +174,24 @@ export function PostCard({ post }: { post: FeedPost }) {
             <p className="text-xs text-muted-foreground">Seja o primeiro a comentar.</p>
           ) : (
             comments.map((c) => (
-              <p key={c.id} className="text-sm"><span className="font-semibold">@{c.username}</span> {c.text}</p>
+              editC === c.id ? (
+                <form key={c.id} onSubmit={saveComment} className="flex gap-2">
+                  <input value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={500} autoFocus
+                    className="flex-1 rounded-full border border-input bg-background px-3 py-1 text-sm outline-none focus:border-primary" />
+                  <button className="text-xs font-semibold text-primary">Salvar</button>
+                  <button type="button" onClick={() => setEditC(null)} className="text-xs text-muted-foreground">Cancelar</button>
+                </form>
+              ) : (
+                <div key={c.id} className="flex items-start gap-2 text-sm">
+                  <p className="flex-1"><span className="font-semibold">@{c.username}</span> {c.text}</p>
+                  {profile && c.user_id === profile.id && (
+                    <span className="flex shrink-0 gap-2 text-xs text-muted-foreground">
+                      <button onClick={() => { setEditC(c.id); setEditText(c.text); }}>Editar</button>
+                      <button onClick={() => removeComment(c.id)} className="text-destructive">Apagar</button>
+                    </span>
+                  )}
+                </div>
+              )
             ))
           )}
           <form onSubmit={onComment} className="flex gap-2 pt-1">
