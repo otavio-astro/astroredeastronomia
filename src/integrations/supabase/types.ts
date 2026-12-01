@@ -385,6 +385,10 @@ export type Database = {
         Returns: string
       }
       current_profile_id: { Args: never; Returns: string }
+      delete_secondary_profile: {
+        Args: { profile_id: string }
+        Returns: undefined
+      }
       get_own_profile: {
         Args: never
         Returns: {

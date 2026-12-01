@@ -29,3 +29,12 @@ export const switchAccount = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const deleteAccount = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((i: { profileId: string }) => z.object({ profileId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("delete_secondary_profile", { profile_id: data.profileId });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

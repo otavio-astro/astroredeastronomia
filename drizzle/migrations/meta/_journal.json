@@ -64,6 +64,13 @@
       "when": 1796083396087,
       "tag": "0008_edit_own_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796083570172,
+      "tag": "0009_delete_secondary_profile",
+      "breakpoints": true
     }
   ]
 }
