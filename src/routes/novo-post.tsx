@@ -5,6 +5,7 @@ import { ImagePlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { createPost } from "@/lib/feed.functions";
+import { MAX_VIDEO_BYTES, validVideoDuration } from "@/lib/media-limits";
 
 export const Route = createFileRoute("/novo-post")({
   head: () => ({
@@ -28,7 +29,9 @@ function resizeToJpeg(file: File): Promise<Blob> {
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * s);
       c.height = Math.round(img.height * s);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      const ctx = c.getContext("2d");
+      if (!ctx) return rej(new Error("Falha ao processar imagem"));
+      ctx.drawImage(img, 0, 0, c.width, c.height);
       c.toBlob((b) => (b ? res(b) : rej(new Error("Falha ao processar imagem"))), "image/jpeg", 0.8);
     };
     img.onerror = () => rej(new Error("Imagem inválida"));
@@ -37,16 +40,15 @@ function resizeToJpeg(file: File): Promise<Blob> {
 }
 
 const MAX_ITEMS = 5;
-const MAX_VIDEO_SECONDS = 10;
-const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 
 function videoDuration(file: File): Promise<number> {
   return new Promise((res, rej) => {
     const v = document.createElement("video");
     v.preload = "metadata";
-    v.onloadedmetadata = () => res(v.duration);
-    v.onerror = () => rej(new Error("Vídeo inválido"));
-    v.src = URL.createObjectURL(file);
+    const url = URL.createObjectURL(file);
+    v.onloadedmetadata = () => { URL.revokeObjectURL(url); res(v.duration); };
+    v.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Vídeo inválido")); };
+    v.src = url;
   });
 }
 
@@ -64,7 +66,7 @@ function NewPost() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (items.length === 0 || !f.title.trim() || !session) return setError("Adicione pelo menos uma foto ou vídeo e um título.");
+    if (items.length === 0 || !f.title.trim() || !session || !profile) return setError("Adicione pelo menos uma foto ou vídeo e um título.");
     setBusy(true);
     setError("");
     try {
@@ -75,14 +77,16 @@ function NewPost() {
           type = it.file.type || "video/mp4";
           ext = type.includes("webm") ? "webm" : type.includes("quicktime") ? "mov" : "mp4";
         } else blob = await resizeToJpeg(it.file);
-        const path = `${profile!.id}/${crypto.randomUUID()}.${ext}`;
+        const path = `${profile.id}/${crypto.randomUUID()}.${ext}`;
         const { error: upErr } = await supabase.storage.from("posts").upload(path, blob, { contentType: type });
         if (upErr) throw upErr;
         paths.push(path);
       }
+      const imagePath = paths[0];
+      if (!imagePath) throw new Error("Adicione uma foto ou vídeo.");
       await createPost({
         data: {
-          imagePath: paths[0]!,
+          imagePath,
           mediaPaths: paths,
           title: f.title.trim(),
           caption: f.caption,
@@ -123,7 +127,7 @@ function NewPost() {
             <span className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
               <ImagePlus className="h-8 w-8" />
               {items.length === 0 ? "Escolher fotos ou vídeos do céu" : "Adicionar mais"}
-              <span className="text-xs">Até 5 itens · vídeos de até 10 segundos</span>
+              <span className="text-xs">Até 5 itens · vídeos de até 1 minuto · 10 MB</span>
             </span>
             <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={async (e) => {
               const files = Array.from(e.target.files ?? []);
@@ -135,7 +139,7 @@ function NewPost() {
                 const video = fl.type.startsWith("video/");
                 if (video) {
                   const d = await videoDuration(fl).catch(() => Infinity);
-                  if (d > MAX_VIDEO_SECONDS + 0.5) { setError("O vídeo precisa ter no máximo 10 segundos."); continue; }
+                  if (!validVideoDuration(d)) { setError("O vídeo precisa ter no máximo 1 minuto."); continue; }
                   if (fl.size > MAX_VIDEO_BYTES) { setError("O vídeo é grande demais (máximo 10 MB)."); continue; }
                 } else if (!fl.type.startsWith("image/")) continue;
                 next.push({ file: fl, preview: URL.createObjectURL(fl), video });

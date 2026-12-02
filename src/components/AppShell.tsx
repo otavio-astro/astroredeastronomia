@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Avatar } from "./Avatar";
 import { AuthScreen } from "./AuthScreen";
 import { NotificationBell } from "./NotificationBell";
+import { FlashesIcon } from "./FlashesIcon";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { ready, session, profile, signOut } = useAuth();
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-xl justify-around py-3">
           <Link to="/" activeOptions={{ exact: true }} className="nav-link"><Home className="h-6 w-6" /></Link>
           <Link to="/buscar" className="nav-link" aria-label="Buscar astrônomos"><Search className="h-6 w-6" /></Link>
+          <Link to="/flashes" className="nav-link" aria-label="Flashes" title="Flashes"><FlashesIcon className="h-6 w-6" /></Link>
           <Link to="/perfil/$username" params={{ username }} className="nav-link"><User className="h-6 w-6" /></Link>
           <Link to="/novo-post" className="nav-link" aria-label="Nova postagem"><PlusSquare className="h-6 w-6" /></Link>
           <Link to="/mensagens" className="nav-link" aria-label="Mensagens"><MessageCircle className="h-6 w-6" /></Link>

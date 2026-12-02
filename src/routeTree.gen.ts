@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as FlashesRouteImport } from './routes/flashes'
 import { Route as NovoPostRouteImport } from './routes/novo-post'
 import { Route as MensagensIndexRouteImport } from './routes/mensagens.index'
 import { Route as MensagensUsernameRouteImport } from './routes/mensagens.$username'
@@ -31,6 +32,11 @@ const BuscarRoute = BuscarRouteImport.update({
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlashesRoute = FlashesRouteImport.update({
+  id: '/flashes',
+  path: '/flashes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoPostRoute = NovoPostRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/flashes': typeof FlashesRoute
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/flashes': typeof FlashesRoute
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/buscar': typeof BuscarRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/flashes': typeof FlashesRoute
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/buscar'
     | '/configuracoes'
+    | '/flashes'
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/buscar'
     | '/configuracoes'
+    | '/flashes'
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/buscar'
     | '/configuracoes'
+    | '/flashes'
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BuscarRoute: typeof BuscarRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
+  FlashesRoute: typeof FlashesRoute
   NovoPostRoute: typeof NovoPostRoute
   MensagensUsernameRoute: typeof MensagensUsernameRoute
   PerfilUsernameRoute: typeof PerfilUsernameRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flashes': {
+      id: '/flashes'
+      path: '/flashes'
+      fullPath: '/flashes'
+      preLoaderRoute: typeof FlashesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-post': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BuscarRoute: BuscarRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
+  FlashesRoute: FlashesRoute,
   NovoPostRoute: NovoPostRoute,
   MensagensUsernameRoute: MensagensUsernameRoute,
   PerfilUsernameRoute: PerfilUsernameRoute,

@@ -1,11 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { isVideoPath, mediaUrl } from "@/lib/astro";
 
-export function PrivateImage({ bucket, path, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string }) {
+export function PrivateImage({ bucket, path, active = true, muted = true, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean }) {
   const { session } = useAuth();
   const [src, setSrc] = useState<string>();
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (active) void video.current?.play().catch(() => {});
+    else video.current?.pause();
+  }, [active, src]);
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
@@ -33,7 +38,7 @@ export function PrivateImage({ bucket, path, ...props }: Omit<React.ImgHTMLAttri
     };
   }, [bucket, path, session?.user.id]);
   if (isVideoPath(path)) {
-    return <video src={src} className={props.className} muted loop playsInline autoPlay controls={false} aria-label={props.alt} />;
+    return <video ref={video} src={src} className={props.className} muted={muted} loop playsInline autoPlay={active} controls={false} aria-label={props.alt} />;
   }
   return <img {...props} src={src} />;
 }

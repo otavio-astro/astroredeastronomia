@@ -13,3 +13,5 @@
 - Media is fetched with bearer authorization into revocable browser object URLs; never expose storage signed URLs or use shared caches for member images.
 - Profile reads use explicit community columns; private location is returned only by the owner-scoped get_own_profile RPC.
 - Editable column grants and media ownership triggers protect direct database writes, not only application forms.
+- The vertical media feed reuses authenticated feed and interaction functions; only visible media plays to avoid simultaneous video playback.
+- Video duration validation lives in a client-safe shared helper so upload limits have focused boundary tests.
