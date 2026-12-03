@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { registerAppServiceWorker } from "@/lib/register-sw";
 import { Download, MoreVertical, Share, X } from "lucide-react";
 
 type InstallPromptEvent = Event & {
@@ -17,6 +18,7 @@ function rememberDismissal() {
 }
 
 export function InstallAppBanner() {
+  useEffect(() => { void registerAppServiceWorker(); }, []);
   const [visible, setVisible] = useState(false);
   const [ios, setIos] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);

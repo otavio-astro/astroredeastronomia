@@ -13,6 +13,7 @@ export function NotificationBell({ profileId }: { profileId: string }) {
       .from("notifications")
       .select("id,type,message,read,created_at")
       .eq("user_id", profileId)
+      .eq("read", false)
       .order("created_at", { ascending: false })
       .limit(50);
     setItems(data ?? []);
@@ -30,11 +31,11 @@ export function NotificationBell({ profileId }: { profileId: string }) {
   const unread = items.filter((n) => !n.read).length;
 
   const markAll = async () => {
-    setItems((l) => l.map((n) => ({ ...n, read: true })));
+    setItems([]);
     await supabase.from("notifications").update({ read: true }).eq("user_id", profileId).eq("read", false);
   };
   const markOne = async (id: string) => {
-    setItems((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setItems((l) => l.filter((n) => n.id !== id));
     await supabase.from("notifications").update({ read: true }).eq("id", id);
   };
 
@@ -57,7 +58,7 @@ export function NotificationBell({ profileId }: { profileId: string }) {
               {unread > 0 && <button onClick={markAll} className="text-xs text-primary">Marcar todas como lidas</button>}
             </div>
             {items.length === 0 ? (
-              <p className="p-4 text-center text-sm text-muted-foreground">Nenhuma notificação ainda.</p>
+              <p className="p-4 text-center text-sm text-muted-foreground">Nenhuma notificação nova.</p>
             ) : items.map((n) => {
               const Icon = n.type === "like" ? Star : n.type === "comment" ? MessageCircle : Moon;
               return (
