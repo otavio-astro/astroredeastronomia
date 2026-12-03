@@ -1,8 +1,10 @@
 # Proteção de dados
-- [ ] Restringir leituras a contas autenticadas e reduzir campos retornados.
-- [ ] Proteger contadores e propriedade de fotos.
-- [ ] Verificar acesso negado sem login e funcionamento com login.
+- [x] Restringir leituras a contas autenticadas e reduzir campos retornados.
+- [x] Proteger contadores e propriedade de fotos.
+- [x] Verificar acesso negado sem login e funcionamento com login.
 # Pendentes
+- [x] Impedir que erros de curtidas, comentários e observações revelem detalhes internos.
+- [x] Tornar o Astro Rede instalável na tela inicial, com logo atual e aviso para celular.
 - [x] Até 3 contas por e-mail, opcionais, com troca em Configurações e dados separados.
 - [x] Criar aba Flashes com fotos, vídeos e interações.
 - [x] Permitir vídeos de até 60 segundos e testar o limite.

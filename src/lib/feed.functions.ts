@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Comment, FeedPost, GearItem, Profile } from "./astro";
 
 import { ownsMediaPath, PROFILE_COLUMNS, SEARCH_COLUMNS, searchResult, realFollowerCount } from "./privacy";
+import { safeInteractionError } from "./safe-error";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 
@@ -128,7 +129,10 @@ export const toggleLike = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.like) {
       const { error } = await context.supabase.from("post_likes").insert({ post_id: data.postId, user_id: context.profileId });
-      if (error && error.code !== "23505") throw new Error(error.message);
+      if (error) {
+        const failure = safeInteractionError(error, "Não foi possível curtir esta publicação.", true);
+        if (failure) throw failure;
+      }
     } else {
       const { error } = await context.supabase.from("post_likes").delete().eq("post_id", data.postId).eq("user_id", context.profileId);
       if (error) throw new Error(error.message);
@@ -149,7 +153,7 @@ export const addComment = createServerFn({ method: "POST" })
       username: profile?.username ?? "astronomo",
       text: data.text,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw safeInteractionError(error, "Não foi possível comentar nesta publicação.");
     return { ok: true };
   });
 
@@ -184,7 +188,10 @@ export const toggleFollow = createServerFn({ method: "POST" })
       const { error } = await context.supabase
         .from("follows")
         .insert({ follower_id: context.profileId, following_id: data.profileId });
-      if (error && error.code !== "23505") throw new Error(error.message);
+      if (error) {
+        const failure = safeInteractionError(error, "Não foi possível observar este perfil.", true);
+        if (failure) throw failure;
+      }
     } else {
       const { error } = await context.supabase
         .from("follows")
