@@ -53,7 +53,7 @@ export const getComments = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<Comment[]> => {
     const { data: rows, error } = await context.supabase
       .from("post_comments")
-      .select("id, post_id, user_id, username, text, created_at")
+      .select("id, post_id, user_id, username, text, created_at, parent_id")
       .eq("post_id", data.postId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
@@ -142,8 +142,8 @@ export const toggleLike = createServerFn({ method: "POST" })
 
 export const addComment = createServerFn({ method: "POST" })
   .middleware([requireActiveProfile])
-  .inputValidator((input: { postId: string; text: string }) =>
-    z.object({ postId: z.string().uuid(), text: z.string().min(1).max(500) }).parse(input),
+  .inputValidator((input: { postId: string; text: string; parentId?: string | null }) =>
+    z.object({ postId: z.string().uuid(), text: z.string().min(1).max(500), parentId: z.string().uuid().nullish() }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { data: profile } = await context.supabase.from("profiles").select("username").eq("id", context.profileId).single();
@@ -152,6 +152,7 @@ export const addComment = createServerFn({ method: "POST" })
       user_id: context.profileId,
       username: profile?.username ?? "astronomo",
       text: data.text,
+      parent_id: data.parentId ?? null,
     });
     if (error) throw safeInteractionError(error, "Não foi possível comentar nesta publicação.");
     return { ok: true };

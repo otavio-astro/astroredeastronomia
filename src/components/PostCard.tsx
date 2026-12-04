@@ -5,6 +5,8 @@ import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHoriz
 import { useAuth } from "@/lib/auth-context";
 import { PostMedia } from "./PostMedia";
 import { timeAgo, type FeedPost } from "@/lib/astro";
+import { CommentThread } from "@/components/CommentThread";
+import { useRef } from "react";
 import { editPost, deletePost, addComment, getComments, editComment, deleteComment, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
 
@@ -14,6 +16,8 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [likeCount, setLikeCount] = useState(post.like_count);
   const [showComments, setShowComments] = useState(false);
   const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [shared, setShared] = useState(false);
   const [sending, setSending] = useState(false);
   const { profile } = useAuth();
@@ -82,8 +86,8 @@ export function PostCard({ post }: { post: FeedPost }) {
     if (!text.trim() || sending) return;
     setSending(true);
     try {
-      await addComment({ data: { postId: post.id, text: text.trim() } });
-      setText("");
+      await addComment({ data: { postId: post.id, text: text.trim(), parentId: replyTo } });
+      setText(""); setReplyTo(null);
       await queryClient.invalidateQueries({ queryKey: ["comments", post.id] });
     } finally {
       setSending(false);
@@ -173,7 +177,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           ) : comments.length === 0 ? (
             <p className="text-xs text-muted-foreground">Seja o primeiro a comentar.</p>
           ) : (
-            comments.map((c) => (
+            <CommentThread comments={comments} onReply={(c) => { setReplyTo(c.id); setText(`@${c.username} `); inputRef.current?.focus(); }} render={(c) => (
               editC === c.id ? (
                 <form key={c.id} onSubmit={saveComment} className="flex gap-2">
                   <input value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={500} autoFocus
@@ -192,10 +196,10 @@ export function PostCard({ post }: { post: FeedPost }) {
                   )}
                 </div>
               )
-            ))
+            )} />
           )}
           <form onSubmit={onComment} className="flex gap-2 pt-1">
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Adicione um comentário…"
+            <input ref={inputRef} value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setReplyTo(null); }} placeholder={replyTo ? "Sua resposta…" : "Adicione um comentário…"}
               className="flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm outline-none focus:border-primary" />
             <button disabled={sending} className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Enviar</button>
           </form>

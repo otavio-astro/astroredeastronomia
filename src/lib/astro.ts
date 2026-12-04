@@ -26,6 +26,7 @@ export type Comment = {
   username: string;
   text: string;
   created_at: string;
+  parent_id: string | null;
 };
 
 export type FeedPost = {

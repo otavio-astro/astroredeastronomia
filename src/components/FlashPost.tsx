@@ -9,6 +9,7 @@ import { Avatar } from "./Avatar";
 import { PrivateImage } from "./PrivateImage";
 import { isVideoPath, postMedia, type FeedPost } from "@/lib/astro";
 import { useAuth } from "@/lib/auth-context";
+import { CommentThread } from "@/components/CommentThread";
 import { addComment, getComments, toggleLike, editComment, deleteComment } from "@/lib/feed.functions";
 
 export function FlashPost({ post }: { post: FeedPost }) {
@@ -23,6 +24,7 @@ export function FlashPost({ post }: { post: FeedPost }) {
   const [liking, setLiking] = useState(false);
   const [text, setText] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const { profile } = useAuth();
   const client = useQueryClient();
@@ -58,8 +60,8 @@ export function FlashPost({ post }: { post: FeedPost }) {
     setSending(true);
     try {
       if (editId) await editComment({ data: { id: editId, text: text.trim() } });
-      else await addComment({ data: { postId: post.id, text: text.trim() } });
-      setText(""); setEditId(null);
+      else await addComment({ data: { postId: post.id, text: text.trim(), parentId: replyTo } });
+      setText(""); setEditId(null); setReplyTo(null);
       await client.invalidateQueries({ queryKey: ["comments", post.id] });
       await client.invalidateQueries({ queryKey: ["feed"] });
     } catch { toast.error("Não foi possível salvar o comentário."); }
@@ -104,13 +106,13 @@ export function FlashPost({ post }: { post: FeedPost }) {
         <DialogContent className="max-h-[80dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg">
           <DialogTitle>Comentários</DialogTitle><DialogDescription className="break-words">{post.title}</DialogDescription>
           <div className="space-y-3">
-            {isError ? <p>Não foi possível carregar os comentários.</p> : !comments ? <p>Carregando…</p> : comments.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum comentário ainda.</p> : comments.map((c) => <div key={c.id} className="flex items-start gap-2">
+            {isError ? <p>Não foi possível carregar os comentários.</p> : !comments ? <p>Carregando…</p> : comments.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum comentário ainda.</p> : <CommentThread comments={comments} onReply={(c) => { setEditId(null); setReplyTo(c.id); setText(`@${c.username} `); document.getElementById(`flash-comment-${post.id}`)?.focus(); }} render={(c) => <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1 break-words text-sm"><span className="font-semibold">@{c.username}</span> {c.text}</p>
               {c.user_id === profile?.id && <div className="flex shrink-0"><Button variant="ghost" size="icon" aria-label="Editar comentário" onClick={() => { setEditId(c.id); setText(c.text); }}><Pencil /></Button><Button variant="ghost" size="icon" aria-label="Apagar comentário" onClick={() => remove(c.id)}><Trash2 /></Button></div>}
-            </div>)}
+            </div>} />}
           </div>
           <form onSubmit={submit} className="flex flex-wrap gap-2">
-            <input aria-label="Comentário" placeholder="Seu comentário…" maxLength={500} required value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input id={`flash-comment-${post.id}`} aria-label="Comentário" placeholder={replyTo ? "Sua resposta…" : "Seu comentário…"} maxLength={500} required value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setReplyTo(null); }} className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
             <Button type="submit" disabled={sending || !text.trim()}>{editId ? "Salvar" : "Enviar"}</Button>
             {editId && <Button type="button" variant="ghost" onClick={() => { setEditId(null); setText(""); }}>Cancelar</Button>}
           </form>
