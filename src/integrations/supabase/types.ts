@@ -19,6 +19,7 @@ export type Database = {
           active_profile_id: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           active_profile_id: string
           owner_id: string
@@ -43,6 +44,7 @@ export type Database = {
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -80,6 +82,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string
@@ -116,6 +119,7 @@ export type Database = {
           sender_id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -158,6 +162,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -206,14 +211,17 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          parent_id: string | null
           post_id: string
           text: string
           user_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id: string
           text: string
           user_id?: string | null
@@ -222,12 +230,20 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id?: string
           text?: string
           user_id?: string | null
           username?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "post_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "post_comments_post_id_fkey"
             columns: ["post_id"]
@@ -250,6 +266,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -294,6 +311,7 @@ export type Database = {
           user_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           camera?: string
@@ -349,6 +367,7 @@ export type Database = {
           owner_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           base_followers?: number
@@ -384,13 +403,13 @@ export type Database = {
         Args: { new_display_name: string; new_username: string }
         Returns: string
       }
-      current_profile_id: { Args: never; Returns: string }
+      current_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_secondary_profile: {
         Args: { profile_id: string }
         Returns: undefined
       }
       get_own_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_path: string
           bio: string
@@ -402,7 +421,7 @@ export type Database = {
         }[]
       }
       list_own_profiles: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_path: string
           bio: string
