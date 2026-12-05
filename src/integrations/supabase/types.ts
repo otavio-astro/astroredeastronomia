@@ -115,6 +115,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          media_kind: string | null
+          media_path: string | null
           recipient_id: string
           sender_id: string
           text: string
@@ -123,13 +125,17 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          media_kind?: string | null
+          media_path?: string | null
           recipient_id: string
           sender_id: string
-          text: string
+          text?: string
         }
         Update: {
           created_at?: string
           id?: string
+          media_kind?: string | null
+          media_path?: string | null
           recipient_id?: string
           sender_id?: string
           text?: string
@@ -301,6 +307,7 @@ export type Database = {
           caption: string
           created_at: string
           exposure: string
+          has_specs: boolean
           id: string
           image_path: string
           likes_base: number
@@ -318,6 +325,7 @@ export type Database = {
           caption?: string
           created_at?: string
           exposure?: string
+          has_specs?: boolean
           id?: string
           image_path: string
           likes_base?: number
@@ -334,6 +342,7 @@ export type Database = {
           caption?: string
           created_at?: string
           exposure?: string
+          has_specs?: boolean
           id?: string
           image_path?: string
           likes_base?: number

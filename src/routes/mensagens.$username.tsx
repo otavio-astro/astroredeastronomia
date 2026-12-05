@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, ImagePlus, Mic, Square, Smile } from "lucide-react";
+import { PrivateImage } from "@/components/PrivateImage";
+import { supabase } from "@/integrations/supabase/client";
+
+const STICKERS = ["🌌", "🔭", "🪐", "🌠", "🌕", "🚀", "👽", "☄️", "🌟", "🛰️", "🌍", "😍"];
+const MAX_FILE = 10 * 1024 * 1024;
 import { Avatar } from "@/components/Avatar";
 import { useAuth } from "@/lib/auth-context";
 import { getChat, sendMessage } from "@/lib/messages.functions";
@@ -22,7 +27,9 @@ export const Route = createFileRoute("/mensagens/$username")({
 
 function Chat() {
   const { username } = Route.useParams();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
+  const [stickers, setStickers] = useState(false);
+  const [rec, setRec] = useState<MediaRecorder | null>(null);
   const qc = useQueryClient();
   const key = ["chat", username];
   const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => getChat({ data: { username } }), enabled: !!session, refetchInterval: 5000 });
@@ -34,6 +41,46 @@ function Chat() {
 
   if (isLoading || data === undefined) return <p className="py-16 text-center text-sm text-muted-foreground">Carregando…</p>;
   if (!data) return <p className="py-16 text-center text-sm text-muted-foreground">Astrônomo não encontrado.</p>;
+
+  const post = async (payload: { text: string; mediaPath?: string; mediaKind?: "image" | "audio" | "sticker" }) => {
+    setSending(true); setErr(null);
+    try {
+      await sendMessage({ data: { recipientId: data.other.id, ...payload } });
+      await qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["chat-contacts"] });
+    } catch (e) { setErr(e instanceof Error ? e.message : "Não foi possível enviar."); }
+    finally { setSending(false); }
+  };
+  const upload = async (blob: Blob, ext: string, kind: "image" | "audio") => {
+    if (!profile) return;
+    if (blob.size > MAX_FILE) return setErr("Arquivo grande demais (máximo 10 MB).");
+    const path = `${profile.id}/dm/${crypto.randomUUID()}.${ext}`;
+    setSending(true);
+    const { error } = await supabase.storage.from("posts").upload(path, blob, blob.type ? { contentType: blob.type } : {});
+    setSending(false);
+    if (error) return setErr("Não foi possível enviar o arquivo.");
+    await post({ text: "", mediaPath: path, mediaKind: kind });
+  };
+  const pickImage = (f: File | undefined) => {
+    if (!f || !f.type.startsWith("image/")) return;
+    const ext = f.type === "image/gif" ? "gif" : f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
+    void upload(f, ext, "image");
+  };
+  const toggleRec = async () => {
+    if (rec) { rec.stop(); setRec(null); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      r.ondataavailable = (ev) => chunks.push(ev.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const type = r.mimeType || "audio/webm";
+        void upload(new Blob(chunks, { type }), type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "weba", "audio");
+      };
+      r.start(); setRec(r);
+    } catch { setErr("Permita o uso do microfone para gravar áudio."); }
+  };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,17 +109,30 @@ function Chat() {
         {data.messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma mensagem ainda. Diga olá! 🌌</p>}
         {data.messages.map((m) => (
           <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
-            <p className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${m.mine ? "bg-primary text-primary-foreground" : "glass-card"}`}>{m.text}</p>
+            {m.media_kind === "sticker" ? <span className="text-5xl" aria-label="Figurinha">{m.text}</span> : (
+            <div className={`max-w-[80%] space-y-1 rounded-2xl px-3 py-2 text-sm ${m.mine ? "bg-primary text-primary-foreground" : "glass-card"}`}>
+              {m.media_path && <PrivateImage bucket="posts" path={m.media_path} alt={m.media_kind === "audio" ? "Áudio" : "Foto"} className={m.media_kind === "audio" ? "w-60 max-w-full" : "max-h-72 rounded-xl"} />}
+              {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+            </div>)}
           </div>
         ))}
         <div ref={endRef} />
       </div>
       {data.canSend ? (
-        <form onSubmit={send} className="glass-card sticky bottom-20 flex items-center gap-2 rounded-full px-4 py-2">
+        <div className="sticky bottom-20">
+        {stickers && <div className="glass-card mb-2 grid grid-cols-6 gap-2 rounded-2xl p-3">
+          {STICKERS.map((st) => <button key={st} type="button" className="text-3xl" onClick={() => { setStickers(false); void post({ text: st, mediaKind: "sticker" }); }}>{st}</button>)}
+        </div>}
+        <form onSubmit={send} className="glass-card flex items-center gap-2 rounded-full px-4 py-2">
+          <label aria-label="Enviar foto ou GIF" className="cursor-pointer text-muted-foreground hover:text-primary"><ImagePlus className="h-5 w-5" />
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ""; }} /></label>
+          <button type="button" aria-label="Figurinhas" onClick={() => setStickers(!stickers)} className="text-muted-foreground hover:text-primary"><Smile className="h-5 w-5" /></button>
+          <button type="button" aria-label={rec ? "Parar gravação" : "Gravar áudio"} onClick={toggleRec} className={rec ? "animate-pulse text-destructive" : "text-muted-foreground hover:text-primary"}>{rec ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}</button>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Escreva uma mensagem…"
             aria-label="Mensagem" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           <button type="submit" disabled={sending || !text.trim()} aria-label="Enviar" className="text-primary disabled:opacity-40"><Send className="h-5 w-5" /></button>
         </form>
+        </div>
       ) : (
         <p className="sticky bottom-20 rounded-2xl bg-secondary/60 p-3 text-center text-xs text-muted-foreground">Observe este astrônomo para enviar mensagens.</p>
       )}

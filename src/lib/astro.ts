@@ -43,6 +43,7 @@ export type FeedPost = {
   mount: string;
   exposure: string;
   likes_base: number;
+  has_specs: boolean;
   created_at: string;
   like_count: number;
   comment_count: number;
@@ -74,6 +75,7 @@ export function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString("pt-BR");
 }
 
+export const isAudioPath = (path: string) => /\.(weba|m4a|mp3|ogg|wav)$/i.test(path);
 export const isVideoPath = (path: string) => /\.(mp4|webm|mov)$/i.test(path);
 export const postMedia = (post: { image_path: string; media_paths?: string[] | null }) =>
   post.media_paths && post.media_paths.length > 0 ? post.media_paths : [post.image_path];

@@ -33,7 +33,11 @@ export const Route = createFileRoute("/api/public/media/$")({
               ? await (async () => {
                   const first = await viewer.from("posts").select("id, user_id").eq("image_path", path).limit(1);
                   if (first.data && first.data.length > 0) return first;
-                  return viewer.from("posts").select("id, user_id").contains("media_paths", [path]).limit(1);
+                  const second = await viewer.from("posts").select("id, user_id").contains("media_paths", [path]).limit(1);
+                  if (second.data && second.data.length > 0) return second;
+                  // Direct message attachments: RLS only returns messages the viewer takes part in.
+                  const dm = await viewer.from("messages").select("id, sender_id").eq("media_path", path).limit(1);
+                  return { data: (dm.data ?? []).map((m) => ({ id: m.id, user_id: m.sender_id })) };
                 })()
               : await viewer.from("profiles").select("id").eq("avatar_path", path).limit(1);
         if (!found || found.length === 0) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -53,7 +57,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         if (error || !data) return new Response("Not found", { status: 404 });
 
         const lower = path.toLowerCase();
-        const type = lower.endsWith(".mp4") ? "video/mp4" : lower.endsWith(".webm") ? "video/webm" : lower.endsWith(".mov") ? "video/quicktime" : path.endsWith(".png") ? "image/png" : path.endsWith(".webp") ? "image/webp" : "image/jpeg";
+        const type = lower.endsWith(".gif") ? "image/gif" : lower.endsWith(".weba") ? "audio/webm" : lower.endsWith(".m4a") ? "audio/mp4" : lower.endsWith(".mp3") ? "audio/mpeg" : lower.endsWith(".ogg") ? "audio/ogg" : lower.endsWith(".wav") ? "audio/wav" : lower.endsWith(".mp4") ? "video/mp4" : lower.endsWith(".webm") ? "video/webm" : lower.endsWith(".mov") ? "video/quicktime" : path.endsWith(".png") ? "image/png" : path.endsWith(".webp") ? "image/webp" : "image/jpeg";
         return new Response(data, {
           headers: {
             "Content-Type": type,

@@ -62,6 +62,7 @@ function NewPost() {
   const [f, setF] = useState({ title: "", caption: "", telescope: "", camera: "", mount: "", exposure: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [withSpecs, setWithSpecs] = useState(true);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e: React.FormEvent) => {
@@ -90,10 +91,11 @@ function NewPost() {
           mediaPaths: paths,
           title: f.title.trim(),
           caption: f.caption,
-          telescope: f.telescope || "—",
-          camera: f.camera || "—",
-          mount: f.mount || "—",
-          exposure: f.exposure || "—",
+          telescope: withSpecs ? f.telescope || "—" : "—",
+          camera: withSpecs ? f.camera || "—" : "—",
+          mount: withSpecs ? f.mount || "—" : "—",
+          exposure: withSpecs ? f.exposure || "—" : "—",
+          hasSpecs: withSpecs,
         },
       });
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
@@ -150,13 +152,17 @@ function NewPost() {
         )}
         <input className={input} placeholder="Título (ex: Nebulosa de Órion)" value={f.title} onChange={set("title")} />
         <textarea className={input} rows={2} placeholder="Legenda" value={f.caption} onChange={set("caption")} />
-        <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
+        <button type="button" role="switch" aria-checked={withSpecs} onClick={() => setWithSpecs(!withSpecs)}
+          className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${withSpecs ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground"}`}>
+          <span className={`h-3 w-3 rounded-full ${withSpecs ? "bg-primary" : "bg-muted"}`} /> Com ficha técnica
+        </button>
+        {withSpecs && <><p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
         <div className="grid grid-cols-2 gap-2">
           <input className={input} placeholder="Telescópio" value={f.telescope} onChange={set("telescope")} />
           <input className={input} placeholder="Câmera" value={f.camera} onChange={set("camera")} />
           <input className={input} placeholder="Montagem" value={f.mount} onChange={set("mount")} />
           <input className={input} placeholder="Tempo de exposição" value={f.exposure} onChange={set("exposure")} />
-        </div>
+        </div></>}
         {error && <p className="text-xs text-destructive">{error}</p>}
         <button disabled={busy} className="w-full rounded-full bg-primary py-2.5 font-semibold text-primary-foreground disabled:opacity-60">
           {busy ? "Publicando…" : "Publicar"}

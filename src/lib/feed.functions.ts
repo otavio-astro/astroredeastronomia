@@ -213,6 +213,7 @@ const postInput = z.object({
   camera: z.string().max(120).default("—"),
   mount: z.string().max(120).default("—"),
   exposure: z.string().max(120).default("—"),
+  hasSpecs: z.boolean().default(true),
 });
 
 export const createPost = createServerFn({ method: "POST" })
@@ -240,6 +241,7 @@ export const createPost = createServerFn({ method: "POST" })
         camera: data.camera || "—",
         mount: data.mount || "—",
         exposure: data.exposure || "—",
+        has_specs: data.hasSpecs,
       })
       .select("id")
       .single();

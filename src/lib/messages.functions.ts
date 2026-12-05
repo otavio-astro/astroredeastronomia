@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type ChatContact = { id: string; username: string; display_name: string; avatar_path: string | null; last_text: string | null; last_at: string | null };
-export type ChatMessage = { id: string; sender_id: string; text: string; created_at: string; mine: boolean };
+export type ChatMessage = { id: string; sender_id: string; text: string; media_path: string | null; media_kind: string | null; created_at: string; mine: boolean };
 
 // Conversations list = everyone the user is observing (only they can be messaged).
 export const getChatContacts = createServerFn({ method: "GET" })
@@ -38,7 +38,7 @@ export const getChat = createServerFn({ method: "GET" })
     const me = context.profileId;
     const [{ data: follow }, { data: msgs, error }] = await Promise.all([
       sb.from("follows").select("follower_id").eq("follower_id", me).eq("following_id", other.id).maybeSingle(),
-      sb.from("messages").select("id, sender_id, text, created_at")
+      sb.from("messages").select("id, sender_id, text, created_at, media_path, media_kind")
         .or(`and(sender_id.eq.${me},recipient_id.eq.${other.id}),and(sender_id.eq.${other.id},recipient_id.eq.${me})`)
         .order("created_at", { ascending: true }).limit(500),
     ]);
@@ -52,10 +52,12 @@ export const getChat = createServerFn({ method: "GET" })
 
 export const sendMessage = createServerFn({ method: "POST" })
   .middleware([requireActiveProfile])
-  .inputValidator((i: { recipientId: string; text: string }) =>
-    z.object({ recipientId: z.string().uuid(), text: z.string().trim().min(1).max(1000) }).parse(i))
+  .inputValidator((i: { recipientId: string; text: string; mediaPath?: string | null; mediaKind?: "image" | "audio" | "sticker" | null }) =>
+    z.object({ recipientId: z.string().uuid(), text: z.string().trim().max(1000), mediaPath: z.string().max(300).nullish(), mediaKind: z.enum(["image", "audio", "sticker"]).nullish() })
+      .refine((v) => v.text.length > 0 || !!v.mediaKind).parse(i))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("messages").insert({ sender_id: context.profileId, recipient_id: data.recipientId, text: data.text });
+    if (data.mediaPath && !data.mediaPath.startsWith(`${context.profileId}/dm/`)) throw new Error("Arquivo inválido.");
+    const { error } = await context.supabase.from("messages").insert({ sender_id: context.profileId, recipient_id: data.recipientId, text: data.text, media_path: data.mediaPath ?? null, media_kind: data.mediaKind ?? null });
     if (error) throw new Error(error.code === "42501" ? "Você precisa observar este astrônomo para enviar mensagens." : error.message);
     return { ok: true };
   });

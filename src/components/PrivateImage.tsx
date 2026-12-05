@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
-import { isVideoPath, mediaUrl } from "@/lib/astro";
+import { isAudioPath, isVideoPath, mediaUrl } from "@/lib/astro";
 
 export function PrivateImage({ bucket, path, active = true, muted = true, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean }) {
   const { session } = useAuth();
@@ -37,6 +37,7 @@ export function PrivateImage({ bucket, path, active = true, muted = true, ...pro
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [bucket, path, session?.user.id]);
+  if (isAudioPath(path)) return <audio src={src} controls className={props.className} aria-label={props.alt} />;
   if (isVideoPath(path)) {
     return <video ref={video} src={src} className={props.className} muted={muted} loop playsInline autoPlay={active} controls={false} aria-label={props.alt} />;
   }

@@ -155,7 +155,7 @@ export function PostCard({ post }: { post: FeedPost }) {
         <p className="mt-1 text-sm text-muted-foreground">{post.caption}</p>
       </div>}
 
-      <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
+      {post.has_specs !== false ? <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
         <p className="mb-2 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
         <div className="grid grid-cols-2 gap-3">
           {specs.map(({ icon: Icon, label, value }) => (
@@ -168,7 +168,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             </div>
           ))}
         </div>
-      </section>
+      </section> : <div className="pb-4" />}
 
       {showComments && (
         <div className="space-y-2 px-4 pb-4">
