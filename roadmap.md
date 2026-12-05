@@ -8,3 +8,7 @@
 - [x] Até 3 contas por e-mail, opcionais, com troca em Configurações e dados separados.
 - [x] Criar aba Flashes com fotos, vídeos e interações.
 - [x] Permitir vídeos de até 60 segundos e testar o limite.
+- [ ] Direct: enviar fotos, áudio, GIFs e figurinhas
+- [ ] Post com ou sem ficha técnica (botão "Com ficha técnica")
+- [ ] Resolver problemas de segurança
+- [ ] Notificações push no celular
