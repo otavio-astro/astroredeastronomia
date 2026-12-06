@@ -92,6 +92,13 @@
       "when": 1796433787187,
       "tag": "0012_validate_comment_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796516331878,
+      "tag": "0013_protect_post_likes_base",
+      "breakpoints": true
     }
   ]
 }

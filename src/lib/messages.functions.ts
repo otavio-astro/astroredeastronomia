@@ -58,6 +58,6 @@ export const sendMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.mediaPath && !data.mediaPath.startsWith(`${context.profileId}/dm/`)) throw new Error("Arquivo inválido.");
     const { error } = await context.supabase.from("messages").insert({ sender_id: context.profileId, recipient_id: data.recipientId, text: data.text, media_path: data.mediaPath ?? null, media_kind: data.mediaKind ?? null });
-    if (error) throw new Error(error.code === "42501" ? "Você precisa observar este astrônomo para enviar mensagens." : error.message);
+    if (error) throw new Error(error.code === "42501" ? "Você precisa observar este astrônomo para enviar mensagens." : "Não foi possível enviar a mensagem.");
     return { ok: true };
   });
