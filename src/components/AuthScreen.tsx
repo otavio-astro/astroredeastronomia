@@ -33,6 +33,12 @@ export function AuthScreen() {
           setLoading(false);
           return;
         }
+        const { data: free } = await supabase.rpc("username_available", { candidate: clean });
+        if (free === false) {
+          setError("Nome de usuário já utilizado. Tente outro.");
+          setLoading(false);
+          return;
+        }
         const { error } = await supabase.auth.signUp({
           email,
           password: pass,

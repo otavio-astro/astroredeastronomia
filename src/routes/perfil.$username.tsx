@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -77,7 +78,7 @@ function Profile() {
           </div>
         </div>
         <h1 className="mt-4 font-display text-2xl font-bold">{profile.display_name}</h1>
-        <p className="text-sm text-muted-foreground">@{profile.username}{profile.kind ? ` · ${profile.kind}` : ""}</p>
+        <p className="text-sm text-muted-foreground">@{profile.username} <VerifiedBadge username={profile.username} />{profile.kind ? ` · ${profile.kind}` : ""}</p>
         {profile.bio && <p className="mt-3 text-sm">{profile.bio}</p>}
         {isMe && me?.location && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{me?.location}</p>}
         {isMe ? (

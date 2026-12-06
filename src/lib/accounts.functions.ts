@@ -17,7 +17,7 @@ export const createAccount = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { data: id, error } = await context.supabase.rpc("create_secondary_profile", { new_username: data.username, new_display_name: data.displayName });
-    if (error) throw new Error(error.code === "23505" ? "Esse @usuário já existe." : error.message);
+    if (error) throw new Error(error.code === "23505" ? "Nome de usuário já utilizado. Tente outro." : error.message);
     return { id: id as string };
   });
 

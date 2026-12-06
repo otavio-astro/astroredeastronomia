@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,7 +109,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           <Avatar name={post.author_name} avatarPath={post.author_avatar_path} />
           <div>
             <p className="font-display text-sm font-semibold">{post.author_name}</p>
-            <p className="text-xs text-muted-foreground">@{post.username} · {timeAgo(post.created_at)}</p>
+            <p className="text-xs text-muted-foreground">@{post.username} <VerifiedBadge username={post.username} /> · {timeAgo(post.created_at)}</p>
           </div>
         </Link>
         {mine && (

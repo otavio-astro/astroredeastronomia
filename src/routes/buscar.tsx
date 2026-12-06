@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -76,7 +77,7 @@ function Buscar() {
               >
                 <Avatar name={p.username} avatarPath={p.avatar_path} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs text-muted-foreground">@{p.username}</p>
+                  <p className="truncate text-xs text-muted-foreground">@{p.username} <VerifiedBadge username={p.username} /></p>
                   {p.bio && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.bio}</p>}
                 </div>
               </Link>

@@ -3,9 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { isAudioPath, isVideoPath, mediaUrl } from "@/lib/astro";
 
-export function PrivateImage({ bucket, path, active = true, muted = true, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean }) {
+export function PrivateImage({ bucket, path, active = true, muted = true, zoomable = false, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean; zoomable?: boolean }) {
   const { session } = useAuth();
   const [src, setSrc] = useState<string>();
+  const [full, setFull] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (active) void video.current?.play().catch(() => {});
@@ -41,5 +42,16 @@ export function PrivateImage({ bucket, path, active = true, muted = true, ...pro
   if (isVideoPath(path)) {
     return <video ref={video} src={src} className={props.className} muted={muted} loop playsInline autoPlay={active} controls={false} aria-label={props.alt} />;
   }
-  return <img {...props} src={src} />;
+  if (!zoomable) return <img {...props} src={src} />;
+  return (
+    <>
+      <img {...props} src={src} onClick={() => src && setFull(true)} className={`${props.className ?? ""} cursor-zoom-in`} />
+      {full && src && (
+        <div role="dialog" aria-label="Imagem em tela cheia" className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95" onClick={() => setFull(false)}>
+          <button aria-label="Fechar" className="absolute right-4 top-4 rounded-full bg-secondary px-3 py-1 text-lg">✕</button>
+          <img src={src} alt={props.alt} className="max-h-full max-w-full object-contain" />
+        </div>
+      )}
+    </>
+  );
 }

@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -97,7 +98,7 @@ export function FlashPost({ post }: { post: FeedPost }) {
       <div className="absolute bottom-4 left-3 right-16 rounded-md bg-background/85 p-3">
         <Link to="/perfil/$username" params={{ username: post.username }} className="flex min-w-0 items-center gap-2">
           <Avatar name={post.author_name} avatarPath={post.author_avatar_path} size="sm" />
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{post.author_name}</p><p className="truncate text-xs text-muted-foreground">@{post.username}</p></div>
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{post.author_name}</p><p className="truncate text-xs text-muted-foreground">@{post.username} <VerifiedBadge username={post.username} /></p></div>
         </Link>
         <h2 className="mt-2 break-words text-sm font-semibold">{post.title}</h2>
         {media.length > 1 && <div className="mt-2 flex justify-center gap-1.5">{media.map((path, i) => <span key={path} className={`h-1.5 w-1.5 rounded-full ${i === index ? "bg-primary" : "bg-muted-foreground"}`} />)}</div>}

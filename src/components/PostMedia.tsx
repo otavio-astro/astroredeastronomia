@@ -17,7 +17,7 @@ export function PostMedia({ post }: { post: Pick<FeedPost, "image_path" | "media
       >
         {items.map((path, i) => (
           <div key={path} className="h-full w-full shrink-0 snap-center">
-            <PrivateImage bucket="posts" path={path} alt={`${post.title} (${i + 1}/${items.length})`} width={1024} height={1024} loading="lazy" className="h-full w-full object-cover" />
+            <PrivateImage bucket="posts" path={path} alt={`${post.title} (${i + 1}/${items.length})`} width={1024} height={1024} loading="lazy" zoomable className="h-full w-full object-cover" />
           </div>
         ))}
       </div>

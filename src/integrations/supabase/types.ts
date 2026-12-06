@@ -443,6 +443,7 @@ export type Database = {
       }
       owns_profile: { Args: { profile_id: string }; Returns: boolean }
       switch_profile: { Args: { profile_id: string }; Returns: undefined }
+      username_available: { Args: { candidate: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

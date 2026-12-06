@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,7 +103,7 @@ function Chat() {
         <Link to="/mensagens" aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></Link>
         <Link to="/perfil/$username" params={{ username }} className="flex items-center gap-3">
           <Avatar name={data.other.display_name} avatarPath={data.other.avatar_path} size="sm" />
-          <div><p className="text-sm font-semibold">{data.other.display_name}</p><p className="text-xs text-muted-foreground">@{data.other.username}</p></div>
+          <div><p className="text-sm font-semibold">{data.other.display_name}</p><p className="text-xs text-muted-foreground">@{data.other.username} <VerifiedBadge username={data.other.username} /></p></div>
         </Link>
       </div>
       <div className="flex-1 space-y-2 pb-4">
@@ -111,7 +112,7 @@ function Chat() {
           <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
             {m.media_kind === "sticker" ? <span className="text-5xl" aria-label="Figurinha">{m.text}</span> : (
             <div className={`max-w-[80%] space-y-1 rounded-2xl px-3 py-2 text-sm ${m.mine ? "bg-primary text-primary-foreground" : "glass-card"}`}>
-              {m.media_path && <PrivateImage bucket="posts" path={m.media_path} alt={m.media_kind === "audio" ? "Áudio" : "Foto"} className={m.media_kind === "audio" ? "w-60 max-w-full" : "max-h-72 rounded-xl"} />}
+              {m.media_path && <PrivateImage bucket="posts" path={m.media_path} alt={m.media_kind === "audio" ? "Áudio" : "Foto"} zoomable={m.media_kind !== "audio"} className={m.media_kind === "audio" ? "w-60 max-w-full" : "max-h-72 rounded-xl"} />}
               {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
             </div>)}
           </div>
