@@ -9,7 +9,7 @@ export function PrivateImage({ bucket, path, active = true, muted = true, zoomab
   const [full, setFull] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    if (active) void video.current?.play().catch(() => {});
+    if (active && !controls) void video.current?.play().catch(() => {});
     else video.current?.pause();
   }, [active, src]);
   useEffect(() => {
