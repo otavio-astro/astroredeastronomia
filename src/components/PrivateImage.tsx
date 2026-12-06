@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { isAudioPath, isVideoPath, mediaUrl } from "@/lib/astro";
 
-export function PrivateImage({ bucket, path, active = true, muted = true, zoomable = false, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean; zoomable?: boolean }) {
+export function PrivateImage({ bucket, path, active = true, muted = true, zoomable = false, controls = false, ...props }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> & { bucket: "posts" | "avatars"; path: string; active?: boolean; muted?: boolean; zoomable?: boolean; controls?: boolean }) {
   const { session } = useAuth();
   const [src, setSrc] = useState<string>();
   const [full, setFull] = useState(false);
@@ -40,7 +40,7 @@ export function PrivateImage({ bucket, path, active = true, muted = true, zoomab
   }, [bucket, path, session?.user.id]);
   if (isAudioPath(path)) return <audio src={src} controls className={props.className} aria-label={props.alt} />;
   if (isVideoPath(path)) {
-    return <video ref={video} src={src} className={props.className} muted={muted} loop playsInline autoPlay={active} controls={false} aria-label={props.alt} />;
+    return <video ref={video} src={src} className={props.className} muted={controls ? false : muted} loop={!controls} playsInline autoPlay={active && !controls} controls={controls} aria-label={props.alt} />;
   }
   if (!zoomable) return <img {...props} src={src} />;
   return (

@@ -52,12 +52,32 @@ export const getChat = createServerFn({ method: "GET" })
 
 export const sendMessage = createServerFn({ method: "POST" })
   .middleware([requireActiveProfile])
-  .inputValidator((i: { recipientId: string; text: string; mediaPath?: string | null; mediaKind?: "image" | "audio" | "sticker" | null }) =>
-    z.object({ recipientId: z.string().uuid(), text: z.string().trim().max(1000), mediaPath: z.string().max(300).nullish(), mediaKind: z.enum(["image", "audio", "sticker"]).nullish() })
+  .inputValidator((i: { recipientId: string; text: string; mediaPath?: string | null; mediaKind?: "image" | "audio" | "sticker" | "video" | null }) =>
+    z.object({ recipientId: z.string().uuid(), text: z.string().trim().max(1000), mediaPath: z.string().max(300).nullish(), mediaKind: z.enum(["image", "audio", "sticker", "video"]).nullish() })
       .refine((v) => v.text.length > 0 || !!v.mediaKind).parse(i))
   .handler(async ({ data, context }) => {
     if (data.mediaPath && !data.mediaPath.startsWith(`${context.profileId}/dm/`)) throw new Error("Arquivo inválido.");
     const { error } = await context.supabase.from("messages").insert({ sender_id: context.profileId, recipient_id: data.recipientId, text: data.text, media_path: data.mediaPath ?? null, media_kind: data.mediaKind ?? null });
     if (error) throw new Error(error.code === "42501" ? "Você precisa observar este astrônomo para enviar mensagens." : "Não foi possível enviar a mensagem.");
+    return { ok: true };
+  });
+
+export const editMessage = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((i: { id: string; text: string }) => z.object({ id: z.string().uuid(), text: z.string().trim().min(1).max(1000) }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.from("messages").update({ text: data.text })
+      .eq("id", data.id).eq("sender_id", context.profileId).is("media_kind", null).select("id");
+    if (error || !rows?.length) throw new Error("Não foi possível editar a mensagem.");
+    return { ok: true };
+  });
+
+export const deleteMessage = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((i: { id: string }) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.from("messages").delete()
+      .eq("id", data.id).eq("sender_id", context.profileId).select("id");
+    if (error || !rows?.length) throw new Error("Não foi possível apagar a mensagem.");
     return { ok: true };
   });

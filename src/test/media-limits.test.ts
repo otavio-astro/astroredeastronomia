@@ -9,3 +9,10 @@ describe("duração dos vídeos", () => {
     expect(validVideoDuration(Infinity)).toBe(false);
   });
 });
+import { MAX_DM_VIDEO_SECONDS } from "@/lib/media-limits";
+describe("vídeos no Direct", () => {
+  it("aceita vídeo de 30 segundos e recusa 31", () => {
+    expect(validVideoDuration(30, MAX_DM_VIDEO_SECONDS)).toBe(true);
+    expect(validVideoDuration(31, MAX_DM_VIDEO_SECONDS)).toBe(false);
+  });
+});
