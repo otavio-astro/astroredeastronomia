@@ -40,13 +40,13 @@ export const getChat = createServerFn({ method: "GET" })
       sb.from("follows").select("follower_id").eq("follower_id", me).eq("following_id", other.id).maybeSingle(),
       sb.from("messages").select("id, sender_id, text, created_at, media_path, media_kind")
         .or(`and(sender_id.eq.${me},recipient_id.eq.${other.id}),and(sender_id.eq.${other.id},recipient_id.eq.${me})`)
-        .order("created_at", { ascending: true }).limit(500),
+        .order("created_at", { ascending: false }).limit(500),
     ]);
     if (error) throw new Error(error.message);
     return {
       other,
       canSend: !!follow,
-      messages: (msgs ?? []).map((m): ChatMessage => ({ ...m, mine: m.sender_id === me })),
+      messages: (msgs ?? []).reverse().map((m): ChatMessage => ({ ...m, mine: m.sender_id === me })),
     };
   });
 
