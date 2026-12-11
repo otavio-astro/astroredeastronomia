@@ -6,7 +6,7 @@ import { ArrowLeft, Send, ImagePlus, Mic, Square, Smile, Pencil, Trash2 } from "
 import { PrivateImage } from "@/components/PrivateImage";
 import { supabase } from "@/integrations/supabase/client";
 
-const STICKERS = ["🌌", "🔭", "🪐", "🌠", "🌕", "🚀", "👽", "☄️", "🌟", "🛰️", "🌍", "😍"];
+const STICKERS = ["🌌", "🔭", "🪐", "🌠", "🌕", "🚀", "👽", "☄️", "🌟","🌗","📡", "🛰️", "🌍", "😍"];
 const MAX_FILE = 10 * 1024 * 1024;
 import { Avatar } from "@/components/Avatar";
 import { useAuth } from "@/lib/auth-context";
@@ -152,7 +152,7 @@ function Chat() {
                 <button type="button" onClick={() => setEditId(null)} className="text-xs text-muted-foreground">Cancelar</button>
               </form>
             ) :
-            m.media_kind === "sticker" ? <span className="text-5xl" aria-label="Figurinha">{m.text}</span> : (
+            m.media_kind === "sticker" ? <span className="text-6xl" aria-label="Figurinha">{m.text}</span> : (
             <div className={`max-w-[80%] space-y-1 rounded-2xl px-3 py-2 text-sm ${m.mine ? "bg-primary text-primary-foreground" : "glass-card"}`}>
               {m.media_path && <PrivateImage bucket="posts" path={m.media_path} alt={m.media_kind === "audio" ? "Áudio" : m.media_kind === "video" ? "Vídeo" : "Foto"} zoomable={m.media_kind === "image"} controls={m.media_kind === "video"} className={m.media_kind === "audio" ? "w-60 max-w-full" : "max-h-72 rounded-xl"} />}
               {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
