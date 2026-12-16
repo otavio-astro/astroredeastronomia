@@ -157,7 +157,8 @@ function Chat() {
     return (
     <main className="flex min-h-[calc(100vh-8rem)] flex-col px-4 pt-3">
       {selectedMsg ? (
-        <div className="sticky top-0 z-20 mb-3 flex items-center justify-between rounded-2xl bg-secondary px-3 py-2.5 shadow-md">
+       <div className="fixed left-4 right-4 top-16 z-50 flex items-center justify-between rounded-2xl border border-border bg-secondary px-3 py-2.5 shadow-lg">
+         
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setSelectedMsg(null)} aria-label="Cancelar seleção" className="p-1 hover:text-primary">
               <X className="h-5 w-5" />
