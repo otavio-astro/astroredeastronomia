@@ -17,6 +17,7 @@ import { Route as NovoPostRouteImport } from './routes/novo-post'
 import { Route as MensagensIndexRouteImport } from './routes/mensagens.index'
 import { Route as MensagensUsernameRouteImport } from './routes/mensagens.$username'
 import { Route as PerfilUsernameRouteImport } from './routes/perfil.$username'
+import { Route as TagTagRouteImport } from './routes/tag.$tag'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const PerfilUsernameRoute = PerfilUsernameRouteImport.update({
   path: '/perfil/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TagTagRoute = TagTagRouteImport.update({
+  id: '/tag/$tag',
+  path: '/tag/$tag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
   id: '/api/public/media/$',
   path: '/api/public/media/$',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/tag/$tag': typeof TagTagRoute
   '/mensagens/': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/tag/$tag': typeof TagTagRoute
   '/mensagens': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/novo-post': typeof NovoPostRoute
   '/mensagens/$username': typeof MensagensUsernameRoute
   '/perfil/$username': typeof PerfilUsernameRoute
+  '/tag/$tag': typeof TagTagRoute
   '/mensagens/': typeof MensagensIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
+    | '/tag/$tag'
     | '/mensagens/'
     | '/api/public/media/$'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
+    | '/tag/$tag'
     | '/mensagens'
     | '/api/public/media/$'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/novo-post'
     | '/mensagens/$username'
     | '/perfil/$username'
+    | '/tag/$tag'
     | '/mensagens/'
     | '/api/public/media/$'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   NovoPostRoute: typeof NovoPostRoute
   MensagensUsernameRoute: typeof MensagensUsernameRoute
   PerfilUsernameRoute: typeof PerfilUsernameRoute
+  TagTagRoute: typeof TagTagRoute
   MensagensIndexRoute: typeof MensagensIndexRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
 }
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PerfilUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tag/$tag': {
+      id: '/tag/$tag'
+      path: '/tag/$tag'
+      fullPath: '/tag/$tag'
+      preLoaderRoute: typeof TagTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/media/$': {
       id: '/api/public/media/$'
       path: '/api/public/media/$'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   NovoPostRoute: NovoPostRoute,
   MensagensUsernameRoute: MensagensUsernameRoute,
   PerfilUsernameRoute: PerfilUsernameRoute,
+  TagTagRoute: TagTagRoute,
   MensagensIndexRoute: MensagensIndexRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
 }
@@ -238,4 +259,5 @@ declare module '@tanstack/react-start' {
     router: Awaited<ReturnType<typeof getRouter>>
     config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
-}
+  }
+    
