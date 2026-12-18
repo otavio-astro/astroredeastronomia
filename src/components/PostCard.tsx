@@ -1,5 +1,5 @@
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
@@ -7,9 +7,32 @@ import { useAuth } from "@/lib/auth-context";
 import { PostMedia } from "./PostMedia";
 import { timeAgo, type FeedPost } from "@/lib/astro";
 import { CommentThread } from "@/components/CommentThread";
-import { useRef } from "react";
 import { editPost, deletePost, addComment, getComments, editComment, deleteComment, toggleLike } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
+
+function CaptionWithHashtags({ text }: { text: string }) {
+  const parts = text.split(/(#[a-zA-Z0-9_À-ÿ]+)/g);
+  return (
+    <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+      {parts.map((part, i) => {
+        if (/^#[a-zA-Z0-9_À-ÿ]+$/.test(part)) {
+          const tag = part.slice(1).toLowerCase();
+          return (
+            <Link
+              key={i}
+              to="/tag/$tag"
+              params={{ tag }}
+              className="font-medium text-primary hover:underline"
+            >
+              {part}
+            </Link>
+          );
+        }
+        return <span key={i}>{part}</span>;
+      })}
+    </p>
+  );
+}
 
 export function PostCard({ post }: { post: FeedPost }) {
   const queryClient = useQueryClient();
@@ -42,7 +65,10 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(post.title);
   const [caption, setCaption] = useState(post.caption);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["feed"] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["feed"] });
+    queryClient.invalidateQueries({ queryKey: ["tag"] });
+  };
   const onDelete = async () => {
     setMenu(false);
     if (!confirm("Apagar esta publicação?")) return;
@@ -151,10 +177,12 @@ export function PostCard({ post }: { post: FeedPost }) {
             <button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-xl bg-secondary py-2 text-sm">Cancelar</button>
           </div>
         </form>
-      ) : <div className="px-4 pt-3">
-        <h3 className="font-display text-base font-semibold">{post.title}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{post.caption}</p>
-      </div>}
+      ) : (
+        <div className="px-4 pt-3">
+          <h3 className="font-display text-base font-semibold">{post.title}</h3>
+          {post.caption && <CaptionWithHashtags text={post.caption} />}
+        </div>
+      )}
 
       {post.has_specs !== false ? <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
         <p className="mb-2 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
@@ -184,28 +212,4 @@ export function PostCard({ post }: { post: FeedPost }) {
                   <input value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={500} autoFocus
                     className="flex-1 rounded-full border border-input bg-background px-3 py-1 text-sm outline-none focus:border-primary" />
                   <button className="text-xs font-semibold text-primary">Salvar</button>
-                  <button type="button" onClick={() => setEditC(null)} className="text-xs text-muted-foreground">Cancelar</button>
-                </form>
-              ) : (
-                <div key={c.id} className="flex items-start gap-2 text-sm">
-                  <p className="flex-1"><span className="font-semibold">@{c.username}</span> {c.text}</p>
-                  {profile && c.user_id === profile.id && (
-                    <span className="flex shrink-0 gap-2 text-xs text-muted-foreground">
-                      <button onClick={() => { setEditC(c.id); setEditText(c.text); }}>Editar</button>
-                      <button onClick={() => removeComment(c.id)} className="text-destructive">Apagar</button>
-                    </span>
-                  )}
-                </div>
-              )
-            )} />
-          )}
-          <form onSubmit={onComment} className="flex gap-2 pt-1">
-            <input ref={inputRef} value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setReplyTo(null); }} placeholder={replyTo ? "Sua resposta…" : "Adicione um comentário…"}
-              className="flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm outline-none focus:border-primary" />
-            <button disabled={sending} className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Enviar</button>
-          </form>
-        </div>
-      )}
-    </article>
-  );
-}
+                  
