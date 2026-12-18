@@ -79,3 +79,10 @@ export const isAudioPath = (path: string) => /\.(weba|m4a|mp3|ogg|wav)$/i.test(p
 export const isVideoPath = (path: string) => /\.(mp4|webm|mov)$/i.test(path);
 export const postMedia = (post: { image_path: string; media_paths?: string[] | null }) =>
   post.media_paths && post.media_paths.length > 0 ? post.media_paths : [post.image_path];
+export const HASHTAG_REGEX = /(^|\s)(#[a-zA-Z0-9_À-ÿ]+)/g;
+
+export function extractHashtags(text: string): string[] {
+  const matches = text.match(/(?:^|\s)(#[a-zA-Z0-9_À-ÿ]+)/g) ?? [];
+  const unique = new Set(matches.map((m) => m.trim().slice(1).toLowerCase()));
+  return Array.from(unique);
+}
