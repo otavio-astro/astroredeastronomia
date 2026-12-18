@@ -5,6 +5,7 @@ import { ImagePlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { createPost } from "@/lib/feed.functions";
+import { extractHashtags } from "@/lib/astro";
 import { MAX_VIDEO_BYTES, validVideoDuration } from "@/lib/media-limits";
 
 export const Route = createFileRoute("/novo-post")({
@@ -64,6 +65,8 @@ function NewPost() {
   const [busy, setBusy] = useState(false);
   const [withSpecs, setWithSpecs] = useState(true);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+  const detectedTags = extractHashtags(f.caption);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +154,24 @@ function NewPost() {
           </label>
         )}
         <input className={input} placeholder="Título (ex: Nebulosa de Órion)" value={f.title} onChange={set("title")} />
-        <textarea className={input} rows={2} placeholder="Legenda" value={f.caption} onChange={set("caption")} />
+        <div className="space-y-1.5">
+          <textarea
+            className={input}
+            rows={2}
+            placeholder="Legenda (use #hashtags como #pleiades #m45 #astrofotografia)"
+            value={f.caption}
+            onChange={set("caption")}
+          />
+          {detectedTags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {detectedTags.map((tag) => (
+                <span key={tag} className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" role="switch" aria-checked={withSpecs} onClick={() => setWithSpecs(!withSpecs)}
           className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${withSpecs ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground"}`}>
           <span className={`h-3 w-3 rounded-full ${withSpecs ? "bg-primary" : "bg-muted"}`} /> Com ficha técnica
@@ -170,4 +190,5 @@ function NewPost() {
       </form>
     </main>
   );
-}
+                     }
+                    
