@@ -184,20 +184,24 @@ export function PostCard({ post }: { post: FeedPost }) {
         </div>
       )}
 
-      {post.has_specs !== false ? <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
-        <p className="mb-2 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
-        <div className="grid grid-cols-2 gap-3">
-          {specs.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex gap-2">
-              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
-                <p className="text-xs font-medium leading-tight">{value}</p>
+      {post.has_specs !== false ? (
+        <section className="m-4 rounded-2xl border border-border bg-secondary/60 p-3">
+          <p className="mb-2 font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Ficha técnica</p>
+          <div className="grid grid-cols-2 gap-3">
+            {specs.map(({ icon: Icon, label, value }) => (
+              <div key={label} className="flex gap-2">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+                  <p className="text-xs font-medium leading-tight">{value}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section> : <div className="pb-4" />}
+            ))}
+          </div>
+        </section>
+      ) : (
+        <div className="pb-4" />
+      )}
 
       {showComments && (
         <div className="space-y-2 px-4 pb-4">
@@ -206,10 +210,19 @@ export function PostCard({ post }: { post: FeedPost }) {
           ) : comments.length === 0 ? (
             <p className="text-xs text-muted-foreground">Seja o primeiro a comentar.</p>
           ) : (
-            <CommentThread comments={comments} onReply={(c) => { setReplyTo(c.id); setText(`@${c.username} `); inputRef.current?.focus(); }} render={(c) => (
-              editC === c.id ? (
-                <form key={c.id} onSubmit={saveComment} className="flex gap-2">
-                  <input value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={500} autoFocus
-                    className="flex-1 rounded-full border border-input bg-background px-3 py-1 text-sm outline-none focus:border-primary" />
-                  <button className="text-xs font-semibold text-primary">Salvar</button>
-                  
+            <CommentThread
+              comments={comments}
+              onReply={(c) => {
+                setReplyTo(c.id);
+                setText(`@${c.username} `);
+                inputRef.current?.focus();
+              }}
+              render={(c) =>
+                editC === c.id ? (
+                  <form key={c.id} onSubmit={saveComment} className="flex gap-2">
+                    <input
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      maxLength={500}
+                      autoFocus
+
