@@ -323,6 +323,36 @@ export const editPost = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+export const getPostsByTag = createServerFn({ method: "GET" })
+  .middleware([requireActiveProfile])
+  .inputValidator((input: { tag: string }) => z.object({ tag: z.string().min(1).max(60) }).parse(input))
+  .handler(async ({ data, context }): Promise<FeedPost[]> => {
+    const cleanTag = data.tag.trim().replace(/^#+/, "").replace(/[%_\\,()]/g, "");
+    if (!cleanTag) return [];
+    const sb = context.supabase;
+    const { data: posts, error } = await sb
+      .from("posts")
+      .select("*")
+      .ilike("caption", `%#${cleanTag}%`)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+
+    // Filtra para garantir que #lua não traga #luacheia por engano
+    const rows = (posts ?? []).filter((p) => {
+      const regex = new RegExp(`(^|\\s)#${cleanTag}(?![a-zA-Z0-9_À-ÿ])`, "i");
+      return regex.test(p.caption);
+    });
+
+    const ids = rows.map((p) => p.id);
+    const [{ data: likes }, { data: comments }, { data: profiles }] = await Promise.all([
+      ids.length ? sb.from("post_likes").select("post_id, user_id").in("post_id", ids) : { data: [] },
+      ids.length ? sb.from("post_comments").select("post_id").in("post_id", ids) : { data: [] },
+      sb.from("profiles").select("username, avatar_path"),
+    ]);
+    const avatarByUsername = new Map((profiles ?? []).map((p) => [p.username, p.avatar_path]));
+    return rows.map((p) => toFeedPost(p, likes ?? [], comments ?? [], avatarByUsername, context.profileId));
+  });
+
 
 export const deletePost = createServerFn({ method: "POST" })
   .middleware([requireActiveProfile])
