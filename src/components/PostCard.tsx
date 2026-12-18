@@ -225,4 +225,48 @@ export function PostCard({ post }: { post: FeedPost }) {
                       onChange={(e) => setEditText(e.target.value)}
                       maxLength={500}
                       autoFocus
+                                            className="flex-1 rounded-full border border-input bg-background px-3 py-1 text-sm outline-none focus:border-primary"
+                    />
+                    <button className="text-xs font-semibold text-primary">Salvar</button>
+                    <button type="button" onClick={() => setEditC(null)} className="text-xs text-muted-foreground">
+                      Cancelar
+                    </button>
+                  </form>
+                ) : (
+                  <div key={c.id} className="flex items-start gap-2 text-sm">
+                    <p className="flex-1">
+                      <span className="font-semibold">@{c.username}</span> {c.text}
+                    </p>
+                    {profile && c.user_id === profile.id && (
+                      <span className="flex shrink-0 gap-2 text-xs text-muted-foreground">
+                        <button onClick={() => { setEditC(c.id); setEditText(c.text); }}>Editar</button>
+                        <button onClick={() => removeComment(c.id)} className="text-destructive">Apagar</button>
+                      </span>
+                    )}
+                  </div>
+                )
+              }
+            />
+          )}
+          <form onSubmit={onComment} className="flex gap-2 pt-1">
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (!e.target.value) setReplyTo(null);
+              }}
+              placeholder={replyTo ? "Sua resposta…" : "Adicione um comentário…"}
+              className="flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm outline-none focus:border-primary"
+            />
+            <button disabled={sending} className="rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+              Enviar
+            </button>
+          </form>
+        </div>
+      )}
+    </article>
+  );
+}
+
 
