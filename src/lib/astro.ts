@@ -49,6 +49,9 @@ export type FeedPost = {
   comment_count: number;
   liked_by_me: boolean;
   author_avatar_path: string | null;
+  repost_of_id: string | null;
+  repost_author_username: string | null;
+  repost_source: Pick<FeedPost, "id" | "username" | "author_name" | "image_path" | "media_paths" | "title" | "caption"> | null;
 };
 
 // Images live in private storage buckets and are streamed by the app itself.
@@ -93,6 +96,29 @@ export function extractMentions(text: string): string[] {
   return Array.from(unique);
 }
 
+export function parsePostText(text: string): { text: string; type: "text" | "mention" | "hashtag" }[] {
+  const parts: { text: string; type: "text" | "mention" | "hashtag" }[] = [];
+  const append = (value: string, type: "text" | "mention" | "hashtag") => {
+    const previous = parts.at(-1);
+    if (type === "text" && previous?.type === "text") previous.text += value;
+    else parts.push({ text: value, type });
+  };
+  const pattern = /(^|[^a-z0-9_@])(@[a-z0-9._-]{3,40}|#[a-zA-Z0-9_À-ÿ]+)/gi;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text))) {
+    const index = match.index;
+    const prefix = match[1] ?? "";
+    const token = match[2] ?? "";
+    if (index > cursor) append(text.slice(cursor, index), "text");
+    if (prefix) append(prefix, "text");
+    append(token, token.startsWith("@") ? "mention" : "hashtag");
+    cursor = index + match[0].length;
+  }
+  if (cursor < text.length) append(text.slice(cursor), "text");
+  return parts;
+}
+
 const REPOST_PREFIX = /^\[\[repost:([a-z0-9._-]+)\]\]\n?/i;
 
 export function parseRepostCaption(caption: string): {
@@ -102,7 +128,7 @@ export function parseRepostCaption(caption: string): {
   const match = caption.match(REPOST_PREFIX);
   if (!match) return { repostAuthor: null, cleanCaption: caption };
   return {
-    repostAuthor: match[1].toLowerCase(),
+    repostAuthor: match[1]?.toLowerCase() ?? "",
     cleanCaption: caption.replace(REPOST_PREFIX, ""),
   };
 }

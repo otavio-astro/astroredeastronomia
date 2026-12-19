@@ -313,6 +313,8 @@ export type Database = {
           likes_base: number
           media_paths: string[]
           mount: string
+          repost_author_username: string | null
+          repost_of_id: string | null
           telescope: string
           title: string
           user_id: string | null
@@ -331,6 +333,8 @@ export type Database = {
           likes_base?: number
           media_paths?: string[]
           mount?: string
+          repost_author_username?: string | null
+          repost_of_id?: string | null
           telescope?: string
           title: string
           user_id?: string | null
@@ -348,6 +352,8 @@ export type Database = {
           likes_base?: number
           media_paths?: string[]
           mount?: string
+          repost_author_username?: string | null
+          repost_of_id?: string | null
           telescope?: string
           title?: string
           user_id?: string | null

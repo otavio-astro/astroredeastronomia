@@ -31,9 +31,14 @@ export const Route = createFileRoute("/api/public/media/$")({
         const { data: found } =
             bucket === "posts"
               ? await (async () => {
-                  const first = await viewer.from("posts").select("id, user_id").eq("image_path", path).limit(1);
+                  const ownerId = path.split("/", 1)[0] ?? "";
+                  const first = ownerId === "seed"
+                    ? await viewer.from("posts").select("id, user_id").eq("image_path", path).is("user_id", null).limit(1)
+                    : await viewer.from("posts").select("id, user_id").eq("image_path", path).eq("user_id", ownerId).limit(1);
                   if (first.data && first.data.length > 0) return first;
-                  const second = await viewer.from("posts").select("id, user_id").contains("media_paths", [path]).limit(1);
+                  const second = ownerId === "seed"
+                    ? await viewer.from("posts").select("id, user_id").contains("media_paths", [path]).is("user_id", null).limit(1)
+                    : await viewer.from("posts").select("id, user_id").contains("media_paths", [path]).eq("user_id", ownerId).limit(1);
                   if (second.data && second.data.length > 0) return second;
                   // Direct message attachments: RLS only returns messages the viewer takes part in.
                   const dm = await viewer.from("messages").select("id, sender_id").eq("media_path", path).limit(1);

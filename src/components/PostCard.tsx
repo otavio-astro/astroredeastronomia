@@ -1,35 +1,32 @@
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { useState, useRef } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Star, MessageCircle, Send, Telescope, Camera, Compass, Timer, MoreHorizontal, Pencil, Trash2, Repeat2 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { PostMedia } from "./PostMedia";
-import { timeAgo, type FeedPost } from "@/lib/astro";
+import { parsePostText, timeAgo, type FeedPost } from "@/lib/astro";
 import { CommentThread } from "@/components/CommentThread";
-import { editPost, deletePost, addComment, getComments, editComment, deleteComment, toggleLike } from "@/lib/feed.functions";
+import { editPost, deletePost, addComment, getComments, editComment, deleteComment, toggleLike, createRepost } from "@/lib/feed.functions";
 import { Avatar } from "./Avatar";
 
+function postTextParts(text: string): ReactNode[] {
+  return parsePostText(text).map(({ text: part, type }, i) => {
+    if (type === "mention") {
+      return <Link key={i} to="/perfil/$username" params={{ username: part.slice(1).toLowerCase() }} className="font-medium text-primary hover:underline">{part}</Link>;
+    }
+    if (type === "hashtag") {
+      return <Link key={i} to="/tag/$tag" params={{ tag: part.slice(1).toLowerCase() }} className="font-medium text-primary hover:underline">{part}</Link>;
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 function CaptionWithHashtags({ text }: { text: string }) {
-  const parts = text.split(/(#[a-zA-Z0-9_À-ÿ]+)/g);
   return (
     <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-      {parts.map((part, i) => {
-        if (/^#[a-zA-Z0-9_À-ÿ]+$/.test(part)) {
-          const tag = part.slice(1).toLowerCase();
-          return (
-            <Link
-              key={i}
-              to="/tag/$tag"
-              params={{ tag }}
-              className="font-medium text-primary hover:underline"
-            >
-              {part}
-            </Link>
-          );
-        }
-        return <span key={i}>{part}</span>;
-      })}
+      {postTextParts(text)}
     </p>
   );
 }
@@ -39,6 +36,10 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [liked, setLiked] = useState(post.liked_by_me);
   const [likeCount, setLikeCount] = useState(post.like_count);
   const [showComments, setShowComments] = useState(false);
+  const [showRepost, setShowRepost] = useState(false);
+  const [repostTitle, setRepostTitle] = useState("");
+  const [repostError, setRepostError] = useState("");
+  const [reposting, setReposting] = useState(false);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,6 +82,22 @@ export function PostCard({ post }: { post: FeedPost }) {
     setEditing(false);
     await refresh();
   };
+  const onRepost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!repostTitle.trim() || reposting) return;
+    setReposting(true);
+    setRepostError("");
+    try {
+      await createRepost({ data: { postId: post.repost_source?.id ?? post.id, title: repostTitle.trim() } });
+      setShowRepost(false);
+      setRepostTitle("");
+      await refresh();
+    } catch (error) {
+      setRepostError(error instanceof Error ? error.message : "Não foi possível repostar.");
+    } finally {
+      setReposting(false);
+    }
+  };
 
   const { data: comments } = useQuery({
     queryKey: ["comments", post.id],
@@ -95,7 +112,11 @@ export function PostCard({ post }: { post: FeedPost }) {
       else await navigator.clipboard.writeText(url);
       setShared(true);
       setTimeout(() => setShared(false), 1800);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        toast.error(error instanceof Error ? error.message : "Não foi possível compartilhar.");
+      }
+    }
   };
 
   const onLike = () => {
@@ -151,7 +172,16 @@ export function PostCard({ post }: { post: FeedPost }) {
         )}
       </header>
 
-      <PostMedia post={post} />
+      {post.repost_author_username && (
+        <p className="px-4 pb-2 text-xs text-muted-foreground">
+          Repostou a publicação de{" "}
+          <Link to="/perfil/$username" params={{ username: post.repost_author_username }} className="font-semibold text-primary hover:underline">
+            @{post.repost_author_username}
+          </Link>
+        </p>
+      )}
+
+      <PostMedia post={post.repost_source ?? post} />
 
       <div className="flex items-center gap-5 px-4 pt-3">
         <button onClick={onLike} aria-label="Curtir" className="flex items-center gap-1.5 text-sm">
@@ -161,6 +191,9 @@ export function PostCard({ post }: { post: FeedPost }) {
         <button onClick={() => setShowComments(!showComments)} aria-label="Comentar" className="flex items-center gap-1.5 text-sm">
           <MessageCircle className="h-6 w-6" />
           <span className="font-medium">{(comments?.length ?? post.comment_count).toLocaleString("pt-BR")}</span>
+        </button>
+        <button onClick={() => setShowRepost(!showRepost)} aria-label="Repostar" className="flex items-center gap-1.5 text-sm">
+          <Repeat2 className="h-6 w-6" />
         </button>
         <button onClick={share} aria-label="Compartilhar" className="flex items-center gap-1.5 text-sm">
           <Send className="h-6 w-6" />
@@ -179,9 +212,32 @@ export function PostCard({ post }: { post: FeedPost }) {
         </form>
       ) : (
         <div className="px-4 pt-3">
-          <h3 className="font-display text-base font-semibold">{post.title}</h3>
+          <h3 className="font-display text-base font-semibold">{postTextParts(post.title)}</h3>
           {post.caption && <CaptionWithHashtags text={post.caption} />}
+          {post.repost_source && (
+            <div className="mt-2 border-l-2 border-primary/40 pl-3">
+              <p className="text-sm font-semibold">{postTextParts(post.repost_source.title)}</p>
+              {post.repost_source.caption && <CaptionWithHashtags text={post.repost_source.caption} />}
+            </div>
+          )}
         </div>
+      )}
+
+      {showRepost && (
+        <form onSubmit={onRepost} className="space-y-2 px-4 pt-3">
+          <p className="text-xs text-muted-foreground">
+            A publicação original será marcada permanentemente como{" "}
+            <span className="font-semibold text-primary">@{post.repost_source?.username ?? post.username}</span>.
+          </p>
+          <input value={repostTitle} onChange={(e) => setRepostTitle(e.target.value)} placeholder="Título do repost" required maxLength={120} className="w-full rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
+          {repostError && <p className="text-xs text-destructive">{repostError}</p>}
+          <div className="flex gap-2">
+            <button disabled={reposting} className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+              {reposting ? "Repostando…" : "Repostar"}
+            </button>
+            <button type="button" onClick={() => setShowRepost(false)} className="flex-1 rounded-xl bg-secondary py-2 text-sm">Cancelar</button>
+          </div>
+        </form>
       )}
 
       {post.has_specs !== false ? (
