@@ -16,6 +16,7 @@ function toFeedPost(
   comments: { post_id: string }[],
   avatarByUsername: Map<string, string | null>,
   myId: string | null,
+  repostSource: PostRow | null,
 ): FeedPost {
   const postLikes = likes.filter((l) => l.post_id === p.id);
   return {
@@ -24,21 +25,33 @@ function toFeedPost(
     comment_count: comments.filter((c) => c.post_id === p.id).length,
     liked_by_me: !!myId && postLikes.some((l) => l.user_id === myId),
     author_avatar_path: avatarByUsername.get(p.username) ?? null,
+    repost_source: repostSource,
   };
+}
+
+async function enrichFeedPosts(
+  sb: import("@supabase/supabase-js").SupabaseClient<Database>,
+  rows: PostRow[],
+  userId: string,
+): Promise<FeedPost[]> {
+  const ids = rows.map((p) => p.id);
+  const repostIds = [...new Set(rows.flatMap((p) => (p.repost_of_id ? [p.repost_of_id] : [])))];
+  const [{ data: likes }, { data: comments }, { data: profiles }, { data: sources, error: sourceError }] = await Promise.all([
+    ids.length ? sb.from("post_likes").select("post_id, user_id").in("post_id", ids) : { data: [] },
+    ids.length ? sb.from("post_comments").select("post_id").in("post_id", ids) : { data: [] },
+    sb.from("profiles").select("username, avatar_path"),
+    repostIds.length ? sb.from("posts").select("*").in("id", repostIds) : { data: [], error: null },
+  ]);
+  if (sourceError) throw new Error(sourceError.message);
+  const avatarByUsername = new Map((profiles ?? []).map((p) => [p.username, p.avatar_path]));
+  const sourceById = new Map((sources ?? []).map((source) => [source.id, source]));
+  return rows.map((p) => toFeedPost(p, likes ?? [], comments ?? [], avatarByUsername, userId, sourceById.get(p.repost_of_id ?? "") ?? null));
 }
 
 async function loadFeed(sb: import("@supabase/supabase-js").SupabaseClient<Database>, userId: string): Promise<FeedPost[]> {
   const { data: posts, error } = await sb.from("posts").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  const rows = posts ?? [];
-  const ids = rows.map((p) => p.id);
-  const [{ data: likes }, { data: comments }, { data: profiles }] = await Promise.all([
-    ids.length ? sb.from("post_likes").select("post_id, user_id").in("post_id", ids) : { data: [] },
-    ids.length ? sb.from("post_comments").select("post_id").in("post_id", ids) : { data: [] },
-    sb.from("profiles").select("username, avatar_path"),
-  ]);
-  const avatarByUsername = new Map((profiles ?? []).map((p) => [p.username, p.avatar_path]));
-  return rows.map((p) => toFeedPost(p, likes ?? [], comments ?? [], avatarByUsername, userId));
+  return enrichFeedPosts(sb, posts ?? [], userId);
 }
 
 
@@ -249,6 +262,49 @@ export const createPost = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
+export const createRepost = createServerFn({ method: "POST" })
+  .middleware([requireActiveProfile])
+  .inputValidator((input: { postId: string; title: string }) =>
+    z.object({ postId: z.string().uuid(), title: z.string().trim().min(1).max(120) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: selectedPost, error: postError } = await sb.from("posts").select("*").eq("id", data.postId).single();
+    if (postError || !selectedPost) throw new Error("A publicação original não foi encontrada.");
+    const original = selectedPost.repost_of_id
+      ? await sb.from("posts").select("*").eq("id", selectedPost.repost_of_id).single()
+      : { data: selectedPost, error: null };
+    if (original.error || !original.data) throw new Error("A publicação original não foi encontrada.");
+    const { data: profile, error: profileError } = await sb
+      .from("profiles")
+      .select("username, display_name")
+      .eq("id", context.profileId)
+      .single();
+    if (profileError || !profile) throw new Error("Perfil não encontrado.");
+    const { data: row, error } = await sb
+      .from("posts")
+      .insert({
+        user_id: context.profileId,
+        username: profile.username,
+        author_name: profile.display_name,
+        image_path: original.data.image_path,
+        media_paths: [],
+        title: data.title,
+        caption: "",
+        telescope: "—",
+        camera: "—",
+        mount: "—",
+        exposure: "—",
+        has_specs: false,
+        repost_of_id: original.data.id,
+        repost_author_username: original.data.username,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: row.id };
+  });
+
 const profileInput = z.object({
   display_name: z.string().min(1).max(80),
   bio: z.string().max(300).default(""),
@@ -343,14 +399,7 @@ export const getPostsByTag = createServerFn({ method: "GET" })
       return regex.test(p.caption);
     });
 
-    const ids = rows.map((p) => p.id);
-    const [{ data: likes }, { data: comments }, { data: profiles }] = await Promise.all([
-      ids.length ? sb.from("post_likes").select("post_id, user_id").in("post_id", ids) : { data: [] },
-      ids.length ? sb.from("post_comments").select("post_id").in("post_id", ids) : { data: [] },
-      sb.from("profiles").select("username, avatar_path"),
-    ]);
-    const avatarByUsername = new Map((profiles ?? []).map((p) => [p.username, p.avatar_path]));
-    return rows.map((p) => toFeedPost(p, likes ?? [], comments ?? [], avatarByUsername, context.profileId));
+    return enrichFeedPosts(sb, rows, context.profileId);
   });
 
 
