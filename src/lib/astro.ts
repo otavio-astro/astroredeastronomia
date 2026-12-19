@@ -86,3 +86,28 @@ export function extractHashtags(text: string): string[] {
   const unique = new Set(matches.map((m) => m.trim().slice(1).toLowerCase()));
   return Array.from(unique);
 }
+
+export function extractMentions(text: string): string[] {
+  const matches = text.match(/(?:^|\s)(@[a-z0-9._-]{3,40})/gi) ?? [];
+  const unique = new Set(matches.map((m) => m.trim().slice(1).toLowerCase()));
+  return Array.from(unique);
+}
+
+const REPOST_PREFIX = /^\[\[repost:([a-z0-9._-]+)\]\]\n?/i;
+
+export function parseRepostCaption(caption: string): {
+  repostAuthor: string | null;
+  cleanCaption: string;
+} {
+  const match = caption.match(REPOST_PREFIX);
+  if (!match) return { repostAuthor: null, cleanCaption: caption };
+  return {
+    repostAuthor: match[1].toLowerCase(),
+    cleanCaption: caption.replace(REPOST_PREFIX, ""),
+  };
+}
+
+export function formatRepostCaption(repostAuthor: string | null, cleanCaption: string): string {
+  if (!repostAuthor) return cleanCaption;
+  return `[[repost:${repostAuthor.toLowerCase()}]]\n${cleanCaption}`;
+}
